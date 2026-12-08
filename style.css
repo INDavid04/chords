@@ -29,15 +29,6 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-a {
-  color: #7F8266;
-}
-
-a:hover {
-  color: #B0A496;
-  text-decoration: none;
-}
-
 header {
   display: block;
   position: sticky;

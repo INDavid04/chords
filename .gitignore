@@ -1,2 +1,2 @@
-backend/
-old-mcp-server/
+backend/node_modules/
+backend/mir/venv
