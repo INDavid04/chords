@@ -21,16 +21,28 @@ header { display: block; position: sticky; top: 0; background-color: $background
     nav { margin: 0 auto; padding: 0 0.5rem; max-width: 125rem; }
         nav ul { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0; border-bottom: 2px solid $primary; list-style-type: none; }
             nav li { height: 100%; }
-                .InputContainer { position: relative; width: 100%; opacity: 0.8; }
+                .InputContainer { position: relative; width: 100%; opacity: 0.7; }
                     .InputContainer:focus, .InputContainer:hover { opacity: 1; }
                     .InputContainer input { padding-left: 1rem; border: none; border-radius: 2rem; outline: none; width: 100%; height: 3.375rem; background-color: $background; color: $text; font-size: 1rem; font-family: Arial, Helvetica, sans-serif; }
-                nav a { opacity: 0.8; }
+                nav a { opacity: 0.7; }
                     nav a:hover, nav a:focus { opacity: 1; }
                     nav svg {  }
 
-.HeroContent { margin: 0 auto; padding: 0 0.5rem; max-width: 125rem; min-height: 100vh; min-height: 100svh; }
-    .HeroContent h1 { font-size: $titleclamp; }
-    .HeroContent p, .HeroContent li { font-size: $textclamp; }
+.HeroContent { margin: 0; padding: 0 0.5rem;
+    @media (orientation: landscape) { display: flex; flex-direction: row; justify-content: space-between; align-items: start;}
+ }
+    .HeroContent h1 { margin: 0.5rem 0; padding: 0; font-size: $titleclamp; }
+    .HeroContent label { display: block; }
+    .HeroContent input, 
+    .HeroContent button,
+    .HeroContent textarea { display: block; box-sizing: border-box; margin: 0.5rem 0 1rem; border: 2px solid $primary; border-radius: 0.3rem; padding: 0.5rem; min-width: 18rem; width: 100%; background-color: $background; color: $text; opacity: 0.7; 
+        &:hover { opacity: 1; }
+    }
+    .HeroContent textarea { resize: none; }
+    .HeroForm { display: block; margin: 0; padding: 0; max-width: 32rem; }
+    .HeroImage { display: none; 
+        @media (orientation: landscape) { display: block; margin-top: 0.5rem; max-width: 32rem; opacity: 0.1; }
+    }
 
 .Chords { display: flex; flex-direction: column; margin: 0 auto; padding: 0 0.5rem; max-width: 125rem; }
     section { display: flex; flex-direction: column; justify-content: top; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); }

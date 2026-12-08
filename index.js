@@ -200,6 +200,54 @@ function playTheSong(event) {
 ///////////
 
 document.addEventListener('DOMContentLoaded', function() {
+    /// Completeaza automat formularul de adaugare piesa
+    const songTitleInput = document.getElementById("songTitle")
+    const songArtistInput = document.getElementById("songArtist")
+    const songKeyInput = document.getElementById("songKey")
+    const songLinkInput = document.getElementById("songLink")
+    const autoFillBtn = document.getElementById("autoFillBtn")
+    if (songTitleInput && songKeyInput && autoFillBtn) {
+        const api_url = "http://localhost:3000"
+            autoFillBtn.addEventListener("click", async() => {
+            const title = songTitleInput.value.trim()
+            const artist = songArtistInput ? songArtistInput.value.trim() : ""
+            if (!title) {
+                songKeyInput.focus()
+                songKeyInput.placeholder = "Scrie intati titlul piesei!"
+                return
+            }
+            const originalBtnText = autoFillBtn.textContent
+            autoFillBtn.disabled = true
+            autoFillBtn.textContent = "Se cauta..."
+            songKeyInput.value = ""
+            if (songLinkInput) {
+                songLinkInput.value = ""
+            }
+            try {
+                const response = await fetch(`${api_url}/api/auto-complete`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ title, artist })
+                })
+                const data = await response.json()
+                if (!response.ok) {
+                    throw new Error(data.error)
+                }
+                songKeyInput.value = data.majorKey || ""
+                if (songLinkInput && data.youtubeUrl) {
+                    const validId = typeof getYouTubeId === "function" ? getYouTubeId(data.youtubeUrl) : true
+                    songLinkInput.value = validId ? data.youtubeUrl : ""
+                }
+            } catch (err) {
+                console.error(err)
+                songKeyInput.placeholder = "Eroare la preluarea gamei"
+            } finally {
+                autoFillBtn.disabled = false
+                autoFillBtn.textContent = originalBtnText
+            }
+        })
+    }
+
     /// Muta piesa sus la click pe gama
     const toTopButtons = document.querySelectorAll('.AddToTop');
     toTopButtons.forEach(function(button) {
