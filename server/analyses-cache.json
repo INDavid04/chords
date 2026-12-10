@@ -387,5 +387,197 @@
       "3"
     ],
     "analyzedAt": "2026-12-08T16:59:20.042Z"
+  },
+  "nkRiOMJNuTU": {
+    "videoId": "nkRiOMJNuTU",
+    "key": "C",
+    "progressionName": "Hymn",
+    "progressionDegrees": [
+      "1",
+      "4",
+      "5",
+      "1"
+    ],
+    "analyzedAt": "2026-12-09T18:07:24.816Z"
+  },
+  "JjgkhHlTROQ": {
+    "videoId": "JjgkhHlTROQ",
+    "key": "F#",
+    "progressionName": "Minor Start",
+    "progressionDegrees": [
+      "6m",
+      "4",
+      "1",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T18:12:21.513Z"
+  },
+  "4FA5ruAevMI": {
+    "videoId": "4FA5ruAevMI",
+    "key": "D",
+    "progressionName": "Classic",
+    "progressionDegrees": [
+      "1",
+      "6m",
+      "4",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T18:20:22.007Z"
+  },
+  "SmW_JLTg2SA": {
+    "videoId": "SmW_JLTg2SA",
+    "key": "A",
+    "progressionName": "Rock",
+    "progressionDegrees": [
+      "1",
+      "4",
+      "6m",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T18:25:29.912Z"
+  },
+  "lTgNVW9zqC4": {
+    "videoId": "lTgNVW9zqC4",
+    "key": "D",
+    "progressionName": "Subdominant",
+    "progressionDegrees": [
+      "4",
+      "1",
+      "5",
+      "6m"
+    ],
+    "analyzedAt": "2026-12-09T18:34:27.097Z"
+  },
+  "1NiXexQ6TJ4": {
+    "videoId": "1NiXexQ6TJ4",
+    "key": "E",
+    "progressionName": "Hymn",
+    "progressionDegrees": [
+      "1",
+      "4",
+      "5",
+      "1"
+    ],
+    "analyzedAt": "2026-12-09T18:39:18.168Z"
+  },
+  "fMtr3V5wF-0": {
+    "videoId": "fMtr3V5wF-0",
+    "key": "F",
+    "progressionName": "Classic Resolution",
+    "progressionDegrees": [
+      "1",
+      "2m",
+      "5",
+      "1"
+    ],
+    "analyzedAt": "2026-12-09T18:45:16.421Z"
+  },
+  "ZKZjMjWkbtA": {
+    "videoId": "ZKZjMjWkbtA",
+    "key": "C",
+    "progressionName": "Classic",
+    "progressionDegrees": [
+      "1",
+      "6m",
+      "4",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T18:50:15.691Z"
+  },
+  "rr0ru7uGbX8": {
+    "videoId": "rr0ru7uGbX8",
+    "key": "C",
+    "progressionName": "Minor Start",
+    "progressionDegrees": [
+      "6m",
+      "4",
+      "1",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T18:56:52.888Z"
+  },
+  "PoO22X_tQ00": {
+    "videoId": "PoO22X_tQ00",
+    "key": "E",
+    "progressionName": "Andalusian Cadence",
+    "progressionDegrees": [
+      "6m",
+      "5",
+      "4",
+      "3"
+    ],
+    "analyzedAt": "2026-12-09T19:02:56.530Z"
+  },
+  "rL0_cBvS1mg": {
+    "videoId": "rL0_cBvS1mg",
+    "key": "A#",
+    "progressionName": "Rock",
+    "progressionDegrees": [
+      "1",
+      "4",
+      "6m",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T19:03:32.314Z"
+  },
+  "SAS5avvtDWc": {
+    "videoId": "SAS5avvtDWc",
+    "key": "A#",
+    "progressionName": "Jazz",
+    "progressionDegrees": [
+      "1",
+      "6m",
+      "2m",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T19:06:28.982Z"
+  },
+  "2_8dblYvaX8": {
+    "videoId": "2_8dblYvaX8",
+    "key": "E",
+    "progressionName": "Hymn",
+    "progressionDegrees": [
+      "1",
+      "4",
+      "5",
+      "1"
+    ],
+    "analyzedAt": "2026-12-09T19:11:45.142Z"
+  },
+  "kaOIxll4LCA": {
+    "videoId": "kaOIxll4LCA",
+    "key": "G",
+    "progressionName": "Jazz Turnaround",
+    "progressionDegrees": [
+      "3m",
+      "6m",
+      "2m",
+      "5"
+    ],
+    "analyzedAt": "2026-12-09T19:16:28.014Z"
+  },
+  "jc2re7nyxGE": {
+    "videoId": "jc2re7nyxGE",
+    "key": "A",
+    "progressionName": "Country",
+    "progressionDegrees": [
+      "1",
+      "4",
+      "5",
+      "4"
+    ],
+    "analyzedAt": "2026-12-09T19:16:44.082Z"
+  },
+  "RSW8qYXyfRQ": {
+    "videoId": "RSW8qYXyfRQ",
+    "key": "F#",
+    "progressionName": "Classic Resolution",
+    "progressionDegrees": [
+      "1",
+      "2m",
+      "5",
+      "1"
+    ],
+    "analyzedAt": "2026-12-10T10:02:36.156Z"
   }
 }

@@ -4,6 +4,7 @@ import path from "node:path"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { fileURLToPath } from "node:url"
+import { ensureCosmosSchema } from "../db/cosmos.js"
 
 const execFileAsync = promisify(execFile)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -17,6 +18,31 @@ const SCRIPT_PATH = path.resolve(__dirname, "../mir/analyze.py")
 const CACHE_PATH = path.join(__dirname, "analyses-cache.json")
 
 app.use(express.json())
+
+app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*")
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type")
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(204)
+    }
+    return next()
+})
+
+app.get("/api/songs", async (_req, res) => {
+    try {
+        const { nodesContainer } = await ensureCosmosSchema()
+        const { resources } = await nodesContainer.items
+            .query({
+                query: "SELECT c.id, c.title, c.artist, c.key, c.youtubeUrl, c.sections, c.lyrics FROM c WHERE c.tip = 'cantec'",
+            })
+            .fetchAll()
+        return res.json(resources)
+    } catch (err) {
+        console.error("Error fetching songs:", err)
+        return res.status(500).json({ error: "Failed to fetch songs from Cosmos DB" })
+    }
+})
 
 async function loadCache() {
     try {

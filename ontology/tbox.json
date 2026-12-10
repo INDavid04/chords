@@ -1,0 +1,241 @@
+{
+    "prefix": "onto",
+    "notation": {
+        "beats": {
+            "-": 4,
+            ".": 2,
+            ",": 1
+        },
+        "sections": ["S", "R", "B", "C", "I", "O"]
+    },
+    "classes": [
+        {
+            "id": "onto:Cantec",
+            "tip": "clasa",
+            "label": "Cantec",
+            "text": "Clasa onto:Cantec reprezinta o piesa muzicala cu titlu, tonalitate, sectiuni structurale si recomandare de progresie."
+        },
+        {
+            "id": "onto:Tonalitate",
+            "tip": "clasa",
+            "label": "Tonalitate",
+            "text": "Clasa onto:Tonalitate reprezinta o scara muzicala."
+        },
+        {
+            "id": "onto:Sectiune",
+            "tip": "clasa",
+            "label": "Sectiune",
+            "text": "Clasa onto:Sectiune reprezinta o sectiune structurala a cantarii: strofa (S), refren (R), bridge (B), coda (C), intro (I), outro (O)."
+        },
+        {
+            "id": "onto:Vers",
+            "tip": "clasa",
+            "label": "Vers",
+            "text": "Clasa onto:Vers reprezinta un vers sau bloc de versuri aferent unei sectiuni a cantarii."
+        },
+        {
+            "id": "onto:Progresie",
+            "tip": "clasa",
+            "label": "Progresie",
+            "text": "Clasa onto:Progresie reprezinta o progresie armonica standard detectata automat (MIR) pentru o cantare."
+        },
+        {
+            "id": "onto:Treapta",
+            "tip": "clasa",
+            "label": "Treapta",
+            "text": "Clasa onto:Treapta reprezinta o treapta in sistemul Nashville (ex. 1, 2m, 4, 5, 6m) cu corespondent in scara tonalitatii."
+        }
+    ],
+    "properties": [
+        {
+            "id": "onto:areTonalitate",
+            "tip": "proprietate",
+            "label": "areTonalitate",
+            "domain": "onto:Cantec",
+            "range": "onto:Tonalitate",
+            "text": "Proprietatea onto:areTonalitate leaga un cantec de tonalitatea in care este interpretat."
+        },
+        {
+            "id": "onto:areProgresie",
+            "tip": "proprietate",
+            "label": "areProgresie",
+            "domain": "onto:Cantec",
+            "range": "onto:Progresie",
+            "text": "Proprietatea onto:areProgresie leaga un cantec de progresia de acorduri recomandata automat (detectat-mir)."
+        },
+        {
+            "id": "onto:areSectiuni",
+            "tip": "proprietate",
+            "label": "areSectiuni",
+            "domain": "onto:Cantec",
+            "range": "onto:Sectiune",
+            "text": "Proprietatea onto:areSectiuni leaga un cantec de sectiunile sale structurale (S, R, B, C, I, O)."
+        },
+        {
+            "id": "onto:areTrepte",
+            "tip": "proprietate",
+            "label": "areTrepte",
+            "domain": "onto:Sectiune",
+            "range": "onto:Treapta",
+            "text": "Proprietatea onto:areTrepte leaga o sectiune de treptele Nashville introduse manual, folosind separatorii '-' (4 timpi), '.' (2 timpi) si ',' (1 timp)."
+        },
+        {
+            "id": "onto:areVersuri",
+            "tip": "proprietate",
+            "label": "areVersuri",
+            "domain": "onto:Sectiune",
+            "range": "onto:Vers",
+            "text": "Proprietatea onto:areVersuri leaga o sectiune de versurile sale."
+        },
+        {
+            "id": "onto:folosesteNashville",
+            "tip": "proprietate",
+            "label": "folosesteNashville",
+            "domain": "onto:Progresie",
+            "range": "onto:Treapta",
+            "text": "Proprietatea onto:folosesteNashville arata ca o progresie foloseste trepte in sistemul Nashville."
+        }
+    ],
+    "progressions": [
+        {
+            "id": "prog:1-2m-5-1",
+            "tip": "progresie",
+            "name": "1 - 2m - 5 - 1",
+            "degrees": ["1", "2m", "5", "1"],
+            "text": "Classic Resolution 1 - 2m - 5 - 1"
+        },
+        {
+            "id": "prog:1-3m-4-5",
+            "tip": "progresie",
+            "name": "1 - 3m - 4 - 5",
+            "degrees": ["1", "3m", "4", "5"],
+            "text": "Folk 1 - 3m - 4 - 5"
+        },
+        {
+            "id": "prog:1-4-1-5",
+            "tip": "progresie",
+            "name": "1 - 4 - 1 - 5",
+            "degrees": ["1", "4", "1", "5"],
+            "text": "Blues 1 - 4 - 1 - 5"
+        },
+        {
+            "id": "prog:1-4-5-1",
+            "tip": "progresie",
+            "name": "1 - 4 - 5 - 1",
+            "degrees": ["1", "4", "5", "1"],
+            "text": "Hymn 1 - 4 - 5 - 1"
+        },
+        {
+            "id": "prog:1-4-5-4",
+            "tip": "progresie",
+            "name": "1 - 4 - 5 - 4",
+            "degrees": ["1", "4", "5", "4"],
+            "text": "Country 1 - 4 - 5 - 4"
+        },
+        {
+            "id": "prog:1-4-6m-5",
+            "tip": "progresie",
+            "name": "1 - 4 - 6m - 5",
+            "degrees": ["1", "4", "6m", "5"],
+            "text": "Rock 1 - 4 - 6m - 5"
+        },
+        {
+            "id": "prog:1-5-4-5",
+            "tip": "progresie",
+            "name": "1 - 5 - 4 - 5",
+            "degrees": ["1", "5", "4", "5"],
+            "text": "Pop Rock 1 - 5 - 4 - 5"
+        },
+        {
+            "id": "prog:1-5-6m-4",
+            "tip": "progresie",
+            "name": "1 - 5 - 6m - 4",
+            "degrees": ["1", "5", "6m", "4"],
+            "text": "Pop 1 - 5 - 6m - 4"
+        },
+        {
+            "id": "prog:1-6m-2m-5",
+            "tip": "progresie",
+            "name": "1 - 6m - 2m - 5",
+            "degrees": ["1", "6m", "2m", "5"],
+            "text": "Jazz 1 - 6m - 2m - 5"
+        },
+        {
+            "id": "prog:1-6m-3m-7m",
+            "tip": "progresie",
+            "name": "1 - 6m - 3m - 7m",
+            "degrees": ["1", "6m", "3m", "7m"],
+            "text": "Anime 1 - 6m - 3m - 7m"
+        },
+        {
+            "id": "prog:1-6m-4-5",
+            "tip": "progresie",
+            "name": "1 - 6m - 4 - 5",
+            "degrees": ["1", "6m", "4", "5"],
+            "text": "Classic 1 - 6m - 4 - 5"
+        },
+        {
+            "id": "prog:1-7m-6m-4",
+            "tip": "progresie",
+            "name": "1 - 7m - 6m - 4",
+            "degrees": ["1", "7m", "6m", "4"],
+            "text": "Descending Bassline 1 - 7m - 6m - 4"
+        },
+        {
+            "id": "prog:3m-6m-2m-5",
+            "tip": "progresie",
+            "name": "3m - 6m - 2m - 5",
+            "degrees": ["3m", "6m", "2m", "5"],
+            "text": "Jazz Turnaround 3m - 6m - 2m - 5"
+        },
+        {
+            "id": "prog:4-1-5-6m",
+            "tip": "progresie",
+            "name": "4 - 1 - 5 - 6m",
+            "degrees": ["4", "1", "5", "6m"],
+            "text": "Subdominant 4 - 1 - 5 - 6m"
+        },
+        {
+            "id": "prog:4-5-6m-1",
+            "tip": "progresie",
+            "name": "4 - 5 - 6m - 1",
+            "degrees": ["4", "5", "6m", "1"],
+            "text": "Hopscotch 4 - 5 - 6m - 1"
+        },
+        {
+            "id": "prog:6m-2m-5-1",
+            "tip": "progresie",
+            "name": "6m - 2m - 5 - 1",
+            "degrees": ["6m", "2m", "5", "1"],
+            "text": "Minor Cadence 6m - 2m - 5 - 1"
+        },
+        {
+            "id": "prog:6m-4-1-3",
+            "tip": "progresie",
+            "name": "6m - 4 - 1 - 3",
+            "degrees": ["6m", "4", "1", "3"],
+            "text": "Epic Minor 6m - 4 - 1 - 3"
+        },
+        {
+            "id": "prog:6m-4-1-5",
+            "tip": "progresie",
+            "name": "6m - 4 - 1 - 5",
+            "degrees": ["6m", "4", "1", "5"],
+            "text": "Minor Start 6m - 4 - 1 - 5"
+        },
+        {
+            "id": "prog:6m-5-4-3",
+            "tip": "progresie",
+            "name": "6m - 5 - 4 - 3",
+            "degrees": ["6m", "5", "4", "3"],
+            "text": "Andalusian Cadence 6m - 5 - 4 - 3"
+        },
+        {
+            "id": "prog:6m-5-4-5",
+            "tip": "progresie",
+            "name": "6m - 5 - 4 - 5",
+            "degrees": ["6m", "5", "4", "5"],
+            "text": "Ballad 6m - 5 - 4 - 5"
+        }
+    ]
+}

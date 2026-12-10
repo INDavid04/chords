@@ -1,0 +1,19 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "PATH=\"$PWD/mir/venv/bin:$PATH\" PYTHON_BIN=\"$PWD/mir/venv/bin/python\" node --watch server/server.js",
+    "start": "PATH=\"$PWD/mir/venv/bin:$PATH\" PYTHON_BIN=\"$PWD/mir/venv/bin/python\" node server/server.js",
+    "seed": "PYTHON_BIN=\"$PWD/mir/venv/bin/python\" node db/seed.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@azure/cosmos": "^4.10.3",
+    "express": "^5.3.0"
+  }
+}

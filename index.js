@@ -248,11 +248,102 @@ document.addEventListener('DOMContentLoaded', function() {
         })
     }
 
-    /// Muta piesa sus la click pe gama
-    const toTopButtons = document.querySelectorAll('.AddToTop');
-    toTopButtons.forEach(function(button) {
-        button.addEventListener('click', totop);
-    });
+    function appendMultilineText(parent, text) {
+        const lines = String(text || "").split("\n");
+        lines.forEach((line, idx) => {
+            if (idx > 0) {
+                parent.appendChild(document.createElement("br"));
+            }
+            parent.appendChild(document.createTextNode(line));
+        });
+    }
+
+    function bindSongEvents(root = document) {
+        /// Muta piesa sus la click pe gama
+        const toTopButtons = root.querySelectorAll('.AddToTop');
+        toTopButtons.forEach(function(button) {
+            button.addEventListener('click', totop);
+        });
+
+        /// Ruleaza sau pune pauza la click pe titlul piesei
+        const songTitles = root.querySelectorAll('h2[data-youtube]');
+        songTitles.forEach(title => {
+            title.addEventListener('click', function() {
+                const youtubeUrl = this.getAttribute('data-youtube');
+                if (youtubeUrl) {
+                    playYouTubeVideo(this, youtubeUrl);
+                }
+            });
+        });
+    }
+
+    function renderSongsFromDb(songs, container) {
+        container.innerHTML = "";
+        for (const song of songs) {
+            const sectionEl = document.createElement("section");
+
+            const titleDiv = document.createElement("div");
+            titleDiv.className = "Title";
+
+            const strongEl = document.createElement("strong");
+            strongEl.className = "AddToTop";
+            strongEl.textContent = song.key || "";
+            titleDiv.appendChild(strongEl);
+
+            const h2El = document.createElement("h2");
+            if (song.youtubeUrl) {
+                h2El.setAttribute("data-youtube", song.youtubeUrl);
+            }
+            h2El.textContent = song.title || "";
+            titleDiv.appendChild(h2El);
+
+            const songDiv = document.createElement("div");
+            songDiv.className = "Song";
+
+            const chordsDiv = document.createElement("div");
+            chordsDiv.className = "SongChords";
+            for (const sec of song.sections || []) {
+                const pEl = document.createElement("p");
+                const spanEl = document.createElement("span");
+                spanEl.textContent = sec.section || "S";
+                pEl.appendChild(spanEl);
+                appendMultilineText(pEl, sec.chords || "");
+                chordsDiv.appendChild(pEl);
+            }
+
+            const lyricsDiv = document.createElement("div");
+            lyricsDiv.className = "SongLyrics";
+            const paragraphs = String(song.lyrics || "").split(/\n{2,}/).filter(Boolean);
+            for (const para of paragraphs) {
+                const pEl = document.createElement("p");
+                appendMultilineText(pEl, para);
+                lyricsDiv.appendChild(pEl);
+            }
+
+            songDiv.appendChild(chordsDiv);
+            songDiv.appendChild(lyricsDiv);
+            sectionEl.appendChild(titleDiv);
+            sectionEl.appendChild(songDiv);
+            container.appendChild(sectionEl);
+        }
+    }
+
+    bindSongEvents(document);
+
+    const chordsContainer = document.getElementById("chords");
+    if (chordsContainer) {
+        fetch("http://localhost:3000/api/songs")
+            .then((res) => (res.ok ? res.json() : null))
+            .then((songs) => {
+                if (Array.isArray(songs) && songs.length > 0) {
+                    renderSongsFromDb(songs, chordsContainer);
+                    bindSongEvents(chordsContainer);
+                }
+            })
+            .catch(() => {
+                /// Cantarile statice din index.html
+            });
+    }
 
     /// Muta piesa sus, ruleaza in fundal piesa si goleste bara de cautare la enter
     const searchInput = document.getElementById('searchInput');
@@ -260,15 +351,4 @@ document.addEventListener('DOMContentLoaded', function() {
         searchInput.addEventListener('input', searchTheSong);
         searchInput.addEventListener('keydown', playTheSong);
     }
-
-    /// Ruleaza sau pune pauza la click pe titlul piesei
-    const songTitles = document.querySelectorAll('h2[data-youtube]');
-    songTitles.forEach(title => {
-        title.addEventListener('click', function() {
-            const youtubeUrl = this.getAttribute('data-youtube');
-            if (youtubeUrl) {
-                playYouTubeVideo(this, youtubeUrl);
-            }
-        });
-    });
 });

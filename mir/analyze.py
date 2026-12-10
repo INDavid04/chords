@@ -19,25 +19,29 @@ SEMITONES_TO_DEGREE = {
 }
 
 KNOWN_PROGRESSIONS = {
-    "Pop": ["1", "5", "6m", "4"],
-    "Classic": ["1", "6m", "4", "5"],
-    "Country": ["1", "4", "5", "4"],
-    "Hymn": ["1", "4", "5", "1"],
-    "Jazz": ["1", "6m", "2m", "5"],
-    "Rock": ["1", "4", "6m", "5"],
-    "Blues": ["1", "4", "1", "5"],
-    "Pop Rock": ["1", "5", "4", "5"],
     "Classic Resolution": ["1", "2m", "5", "1"],
+    "Folk": ["1", "3m", "4", "5"],
+    "Blues": ["1", "4", "1", "5"],
+    "Hymn": ["1", "4", "5", "1"],
+    "Country": ["1", "4", "5", "4"],
+    "Rock": ["1", "4", "6m", "5"],
+    "Pop Rock": ["1", "5", "4", "5"],
+    "Pop": ["1", "5", "6m", "4"],
+    "Jazz": ["1", "6m", "2m", "5"],
+    "Anime": ["1", "6m", "3m", "7m"],
+    "Classic": ["1", "6m", "4", "5"],
+    "Descending Bassline": ["1", "7m", "6m", "4"],
 
     "Jazz Turnaround": ["3m", "6m", "2m", "5"],
 
     "Subdominant": ["4", "1", "5", "6m"],
+    "Hopscotch": ["4", "5", "6m", "1"],
 
-    "Ballad": ["6m", "5", "4", "5"],
-    "Minor Start": ["6m", "4", "1", "5"],
     "Minor Cadence": ["6m", "2m", "5", "1"],
     "Epic Minor": ["6m", "4", "1", "3"],
-    "Andalusian Cadence": ["6m", "5", "4", "3"]
+    "Minor Start": ["6m", "4", "1", "5"],
+    "Andalusian Cadence": ["6m", "5", "4", "3"],
+    "Ballad": ["6m", "5", "4", "5"] 
 }
 
 
