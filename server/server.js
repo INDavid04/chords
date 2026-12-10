@@ -76,7 +76,8 @@ app.post("/api/analyses", async (req, res) => {
 
     try {
         const { stdout } = await execFileAsync(PYTHON_BIN, [SCRIPT_PATH, url, "--json"], {
-            maxBuffer: 10 * 1024 * 1024
+            maxBuffer: 10 * 1024 * 1024,
+            timeout: 120_000
         })
         const parsed = JSON.parse(stdout.trim())
         const entry = {

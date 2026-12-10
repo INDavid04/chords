@@ -45,20 +45,35 @@ KNOWN_PROGRESSIONS = {
 }
 
 
-# Descarca audio de pe url cu yt-dlp si il converteste in wav mono 22050Hz cu ffmpeg pentru librosa
-def download_wav(url: str, wav_path: Path) -> None:
-    base = str(wav_path.with_suffix(""))
-    cmd = [
+MAX_DURATION_SECONDS = 600
+
+
+# Descarca primele max_duration secunde audio cu yt-dlp (nativ) prin pipe in ffmpeg -> wav mono 22050Hz
+def download_wav(url: str, wav_path: Path, max_duration: int = MAX_DURATION_SECONDS) -> None:
+    yt_cmd = [
         "yt-dlp", "--no-playlist", "--js-runtimes", "node", "--no-warnings", "-q",
-        "-x", "--audio-format", "wav",
-        "--postprocessor-args", "ffmpeg:-ac 1 -ar 22050",
-        "-o", f"{base}.%(ext)s", url,
+        "-f", "bestaudio[abr<=128]/bestaudio",
+        "-o", "-", url,
     ]
-    subprocess.run(cmd, check=True)
-    if not wav_path.exists():
-        matches = list(wav_path.parent.glob(f"{wav_path.stem}*.wav"))
-        if matches:
-            matches[0].rename(wav_path)
+    ff_cmd = [
+        "ffmpeg", "-nostdin", "-y", "-loglevel", "error",
+        "-t", str(max_duration), "-i", "pipe:0",
+        "-ac", "1", "-ar", "22050", str(wav_path),
+    ]
+    yt_proc = subprocess.Popen(yt_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    ff_proc = subprocess.Popen(ff_cmd, stdin=yt_proc.stdout, stderr=subprocess.PIPE)
+    yt_proc.stdout.close()
+
+    _, ff_err = ff_proc.communicate()
+    if yt_proc.poll() is None:
+        yt_proc.terminate()
+    _, yt_err = yt_proc.communicate()
+
+    if ff_proc.returncode != 0 or not wav_path.exists() or wav_path.stat().st_size == 0:
+        raise RuntimeError(
+            f"Audio download failed (ffmpeg={ff_proc.returncode}): "
+            f"{ff_err.decode(errors='replace')} {yt_err.decode(errors='replace')}".strip()
+        )
 
 
 def estimate_key(chroma: np.ndarray) -> str:
@@ -133,7 +148,7 @@ def main() -> None:
 
     try:
         download_wav(url, temp_wav)
-        y, sr = librosa.load(str(temp_wav), sr=22050, mono=True)
+        y, sr = librosa.load(str(temp_wav), sr=22050, mono=True, duration=float(MAX_DURATION_SECONDS))
         y_harm, _ = librosa.effects.hpss(y)
         chroma = librosa.feature.chroma_cqt(y=y_harm, sr=sr)
         _, beats = librosa.beat.beat_track(y=y_harm, sr=sr)
