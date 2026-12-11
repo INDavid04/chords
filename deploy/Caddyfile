@@ -1,4 +1,3 @@
-# Inlocuieste cu domeniul tau gratuit DuckDNS (ex: chords-app.duckdns.org)
-chords-app.duckdns.org {
+indavid04chords.duckdns.org {
     reverse_proxy 127.0.0.1:3000
 }
