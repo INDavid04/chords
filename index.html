@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="./img/logo.svg" type="image/svg+xml" sizes="any">
     <link rel="stylesheet" href="style.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <title>Chords</title>
 </head>
 <body>
@@ -61,6 +62,16 @@
                 </li>
                 <li class="InputContainer">
                     <input type="search" id="searchInput" placeholder="Cauta cantarea dupa primul vers din strofa sau refren...">
+                    <button type="button" id="rrfSearchBtn" title="Căutare hibridă RRF în Azure Cosmos DB">RRF</button>
+                </li>
+                <li id="viewSwitchContainer" style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" id="tabCatalogBtn">Catalog</button>
+                    <button type="button" id="tabMySongsBtn" style="display:none;">Cântările mele</button>
+                </li>
+                <li id="authNav" style="display:flex;gap:8px;align-items:center;">
+                    <div id="googleBtnContainer"></div>
+                    <span id="userBadge" style="display:none;"></span>
+                    <button type="button" id="logoutBtn" style="display:none;">Ieșire</button>
                 </li>
             </ul>
         </nav>
@@ -93,7 +104,17 @@ R
 1,4.5 - 7 - 5 - 4
 C
 1 - 2m - 5 - 4"></textarea>
-            
+
+            <label for="songLyrics">Versuri</label>
+            <textarea name="songLyrics" id="songLyrics" rows="5" placeholder="Scrie versurile cântării..."></textarea>
+
+            <label for="songVisibility">Vizibilitate</label>
+            <select name="songVisibility" id="songVisibility">
+                <option value="private">Privat (doar pentru mine)</option>
+                <option value="public">Public (catalog &amp; căutare RRF)</option>
+            </select>
+
+            <p id="formStatus" style="min-height:1.2em;font-size:0.9rem;"></p>
             <button type="submit">Salveaza modificarile</button>
         </form>
         <svg class="HeroImage" viewBox="0 0 1080 1080" fill="none" xmlns="http://www.w3.org/2000/svg">

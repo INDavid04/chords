@@ -1,0 +1,18 @@
+[Unit]
+Description=Chords Node.js + Python MIR Server
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/chords
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=PYTHON_BIN=/home/ubuntu/chords/mir/venv/bin/python
+Environment=PATH=/home/ubuntu/chords/mir/venv/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/node --env-file=/home/ubuntu/chords/.env server/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

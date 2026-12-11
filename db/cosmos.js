@@ -90,11 +90,15 @@ export function getCosmosClient() {
 ///////////////////////////////////////////
 
 export async function ensureCosmosSchema(client = getCosmosClient()) {
+  const endpoint = process.env.COSMOS_ENDPOINT || DEFAULT_ENDPOINT;
+  const isLocalEmulator = endpoint.includes("localhost") || endpoint.includes("127.0.0.1");
+  const containerRu = Number.parseInt(process.env.COSMOS_CONTAINER_RU || "400", 10);
+
   const { database } = await client.databases.createIfNotExists({
     id: DATABASE_ID,
   });
 
-  const { container: nodesContainer } = await database.containers.createIfNotExists({
+  const nodesRequest = {
     id: NODES_CONTAINER_ID,
     partitionKey: {
       paths: ["/id"],
@@ -103,15 +107,24 @@ export async function ensureCosmosSchema(client = getCosmosClient()) {
     vectorEmbeddingPolicy,
     fullTextPolicy,
     indexingPolicy,
-  });
+  };
 
-  const { container: edgesContainer } = await database.containers.createIfNotExists({
+  const edgesRequest = {
     id: EDGES_CONTAINER_ID,
     partitionKey: {
       paths: ["/id"],
       kind: "Hash",
     },
-  });
+  };
+
+  // Vector indexing requires dedicated container-level throughput (400 + 400 = 800 RU/s <= 1000 RU/s Free Tier)
+  if (!isLocalEmulator && Number.isFinite(containerRu) && containerRu >= 400) {
+    nodesRequest.throughput = containerRu;
+    edgesRequest.throughput = containerRu;
+  }
+
+  const { container: nodesContainer } = await database.containers.createIfNotExists(nodesRequest);
+  const { container: edgesContainer } = await database.containers.createIfNotExists(edgesRequest);
 
   return {
     client,

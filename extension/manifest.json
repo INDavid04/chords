@@ -3,8 +3,8 @@
     "name": "Youtube chords tracker",
     "version": "1.0",
     "description": "Find song progession and key",
-    "permissions": ["tabs"],
-    "host_permissions": ["http://localhost:3000/*"],
+    "permissions": ["tabs", "identity", "storage"],
+    "host_permissions": ["http://localhost:3000/*", "https://*/*"],
     "icons": {
         "128": "logo128.png",
         "48": "logo48.png",
