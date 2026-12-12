@@ -53,7 +53,7 @@ MAX_DURATION_SECONDS = 600
 def download_wav(url: str, wav_path: Path, max_duration: int = MAX_DURATION_SECONDS) -> None:
     yt_cmd = [
         "yt-dlp", "--no-playlist", "--js-runtimes", "node", "--no-warnings", "-q",
-        "-f", "bestaudio[abr<=128]/bestaudio",
+        "-f", "bestaudio[abr<=128]/bestaudio/best",
     ]
     cookies_env = os.environ.get("YT_DLP_COOKIES", "").strip()
     default_cookies = Path(__file__).resolve().parent.parent / "cookies.txt"
