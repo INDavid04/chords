@@ -8,45 +8,11 @@
 </head>
 <body>
     <main class="card">
-        <div class="auth-bar">
-            <button id="login-btn" type="button">Login with Google</button>
-            <span id="user-el" class="hidden"></span>
-            <button id="logout-btn" type="button" class="hidden">Ieșire</button>
-        </div>
-
         <p id="status-el"></p>
 
         <div id="result-el" class="result hidden">
             <div id="key-el" class="key"></div>
             <div id="prog-el" class="prog"></div>
-            <div class="actions">
-                <button id="edit-prog-btn" type="button">Editează progresia</button>
-                <button id="toggle-save-song-btn" type="button">Salvează cântarea</button>
-            </div>
-        </div>
-
-        <form id="edit-prog-form" class="panel hidden">
-            <input id="edit-key" type="text" placeholder="Gama (ex. C, Am)">
-            <input id="edit-prog-name" type="text" placeholder="Nume progresie">
-            <input id="edit-degrees" type="text" placeholder="Trepte (ex. 1, 5, 6m, 4)">
-            <button type="submit">Salvează progresia mea</button>
-        </form>
-
-        <form id="save-song-form" class="panel hidden">
-            <input id="save-title" type="text" placeholder="Titlu cântare" required>
-            <input id="save-key" type="text" placeholder="Tonalitate">
-            <textarea id="save-chords" rows="3" placeholder="Acorduri (ex. S\n1 - 5 - 6m - 4)"></textarea>
-            <textarea id="save-lyrics" rows="3" placeholder="Versuri"></textarea>
-            <select id="save-visibility">
-                <option value="private">Privat (doar pentru mine)</option>
-                <option value="public">Public (catalog &amp; RRF)</option>
-            </select>
-            <button type="submit">Salvează în cont</button>
-        </form>
-
-        <div class="server-bar">
-            <input id="api-origin-input" type="url" placeholder="https://domeniul-tau.duckdns.org">
-            <button id="save-api-btn" type="button">Set API</button>
         </div>
     </main>
     <script type="module" src="index.js"></script>

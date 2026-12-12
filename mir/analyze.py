@@ -1,4 +1,5 @@
 import json
+import os
 import librosa
 import sys
 import tempfile
@@ -53,8 +54,13 @@ def download_wav(url: str, wav_path: Path, max_duration: int = MAX_DURATION_SECO
     yt_cmd = [
         "yt-dlp", "--no-playlist", "--js-runtimes", "node", "--no-warnings", "-q",
         "-f", "bestaudio[abr<=128]/bestaudio",
-        "-o", "-", url,
     ]
+    cookies_env = os.environ.get("YT_DLP_COOKIES", "").strip()
+    default_cookies = Path(__file__).resolve().parent.parent / "cookies.txt"
+    cookies_path = Path(cookies_env) if cookies_env else default_cookies
+    if cookies_path.is_file():
+        yt_cmd.extend(["--cookies", str(cookies_path)])
+    yt_cmd.extend(["-o", "-", url])
     ff_cmd = [
         "ffmpeg", "-nostdin", "-y", "-loglevel", "error",
         "-t", str(max_duration), "-i", "pipe:0",
