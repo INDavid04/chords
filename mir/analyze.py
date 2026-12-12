@@ -46,13 +46,13 @@ KNOWN_PROGRESSIONS = {
 }
 
 
-MAX_DURATION_SECONDS = 600
+MAX_DURATION_SECONDS = int(os.environ.get("MIR_MAX_DURATION_SECONDS", "120"))
 
 
 # Descarca primele max_duration secunde audio cu yt-dlp (nativ) prin pipe in ffmpeg -> wav mono 22050Hz
 def download_wav(url: str, wav_path: Path, max_duration: int = MAX_DURATION_SECONDS) -> None:
     yt_cmd = [
-        "yt-dlp", "--no-playlist", "--js-runtimes", "node", "--no-warnings", "-q",
+        "yt-dlp", "--no-playlist", "--js-runtimes", "node", "--remote-components", "ejs:github", "--no-warnings", "-q",
         "-f", "bestaudio[abr<=128]/bestaudio/best",
     ]
     cookies_env = os.environ.get("YT_DLP_COOKIES", "").strip()

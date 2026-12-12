@@ -139,7 +139,7 @@ app.post("/api/analyses", requireAuth, async (req, res) => {
     if (!mirResult) {
       const { stdout } = await execFileAsync(PYTHON_BIN, [SCRIPT_PATH, url, "--json"], {
         maxBuffer: 10 * 1024 * 1024,
-        timeout: 120_000,
+        timeout: 240_000,
       });
       const parsed = JSON.parse(stdout.trim());
       mirResult = {
