@@ -20,29 +20,51 @@ SEMITONES_TO_DEGREE = {
 }
 
 KNOWN_PROGRESSIONS = {
+    "Bright Rock": ["1", "2", "4", "1"],
     "Classic Resolution": ["1", "2m", "5", "1"],
     "Folk": ["1", "3m", "4", "5"],
+    "Sentimental": ["1", "3m", "6m", "4"],
     "Blues": ["1", "4", "1", "5"],
+    "Vintage Pop": ["1", "4", "2m", "5"],
+    "Minor Plagal": ["1", "4", "4m", "1"],
     "Hymn": ["1", "4", "5", "1"],
     "Country": ["1", "4", "5", "4"],
     "Rock": ["1", "4", "6m", "5"],
+    "Indie Pop": ["1", "5", "2m", "4"],
+    "Emotional Pop": ["1", "5", "2m", "6m"],
     "Pop Rock": ["1", "5", "4", "5"],
+    "Pachelbel": ["1", "5", "6m", "3m"],
     "Pop": ["1", "5", "6m", "4"],
     "Jazz": ["1", "6m", "2m", "5"],
     "Anime": ["1", "6m", "3m", "7m"],
+    "Canon Half-Time": ["1", "6m", "4", "2m"],
     "Classic": ["1", "6m", "4", "5"],
     "Descending Bassline": ["1", "7m", "6m", "4"],
+
+    "Gospel Jazz": ["2", "5", "1", "6m"],
+    "Daft Punk": ["2m", "4", "6m", "5"],
+    "Smooth Jazz": ["2m", "5", "1", "1"],
 
     "Jazz Turnaround": ["3m", "6m", "2m", "5"],
 
     "Subdominant": ["4", "1", "5", "6m"],
+    "Stadium Pop": ["4", "1", "6m", "5"],
+    "Royal Road": ["4", "5", "3m", "6m"],
     "Hopscotch": ["4", "5", "6m", "1"],
+    "Uplifting Pop": ["4", "6m", "5", "1"],
 
+    "Southern Rock": ["5", "4", "1", "1"],
+
+    "Dorian Rock": ["6m", "1", "5", "2"],
+    "Jumbled Pop": ["6m", "1", "5", "4"],
     "Minor Cadence": ["6m", "2m", "5", "1"],
+    "Minor Climb": ["6m", "3m", "4", "5"],
     "Epic Minor": ["6m", "4", "1", "3"],
     "Minor Start": ["6m", "4", "1", "5"],
+    "Dark Anthem": ["6m", "4", "5", "6m"],
+    "Cinematic Minor": ["6m", "5", "3m", "4"],
     "Andalusian Cadence": ["6m", "5", "4", "3"],
-    "Ballad": ["6m", "5", "4", "5"] 
+    "Ballad": ["6m", "5", "4", "5"],
 }
 
 
