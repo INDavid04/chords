@@ -1,4 +1,4 @@
-const API_ORIGIN = "https://indavid04chords.duckdns.org";
+const API_ORIGIN = "http://localhost:3000";
 
 const status_el = document.getElementById("status-el");
 const result_el = document.getElementById("result-el");
@@ -7,7 +7,6 @@ const prog_el = document.getElementById("prog-el");
 
 let currentVideoId = null;
 let authPromise = null;
-let sessionVerified = false;
 
 function getStorage(keys) {
     return new Promise((resolve) => chrome.storage.local.get(keys, resolve));
@@ -90,20 +89,14 @@ function launchGoogleOAuth(clientId) {
     });
 }
 
-async function ensureAuthenticated() {
+async function ensureAuthenticated(forceRefresh = false) {
     if (authPromise) return authPromise;
 
     authPromise = (async () => {
-        const { jwt } = await getStorage(["jwt"]);
-        if (jwt) {
-            if (sessionVerified) return jwt;
-            const meRes = await fetch(`${API_ORIGIN}/api/auth/me`, {
-                headers: { Authorization: `Bearer ${jwt}` }
-            });
-            if (meRes.ok) {
-                sessionVerified = true;
-                return jwt;
-            }
+        if (!forceRefresh) {
+            const { jwt } = await getStorage(["jwt"]);
+            if (jwt) return jwt;
+        } else {
             await setStorage({ jwt: null });
         }
 
@@ -122,7 +115,6 @@ async function ensureAuthenticated() {
 
         const { token } = await loginRes.json();
         await setStorage({ jwt: token });
-        sessionVerified = true;
         return token;
     })().finally(() => {
         authPromise = null;
@@ -131,15 +123,25 @@ async function ensureAuthenticated() {
     return authPromise;
 }
 
-async function handleTab(tab) {
-    let jwt;
-    try {
-        jwt = await ensureAuthenticated();
-    } catch (err) {
-        showStatus(`Eroare autentificare: ${err.message}`);
-        return;
-    }
+async function fetchWithAuth(url, options = {}) {
+    let jwt = await ensureAuthenticated(false);
+    const withAuth = (token) => ({
+        ...options,
+        headers: {
+            ...(options.headers || {}),
+            Authorization: `Bearer ${token}`,
+        },
+    });
 
+    let res = await fetch(url, withAuth(jwt));
+    if (res.status === 401) {
+        jwt = await ensureAuthenticated(true);
+        res = await fetch(url, withAuth(jwt));
+    }
+    return res;
+}
+
+async function handleTab(tab) {
     const videoId = extractYoutubeId(tab?.url);
     if (!videoId) {
         currentVideoId = null;
@@ -154,9 +156,7 @@ async function handleTab(tab) {
     currentVideoId = videoId;
 
     try {
-        const cachedRes = await fetch(`${API_ORIGIN}/api/analyses/${encodeURIComponent(videoId)}`, {
-            headers: { Authorization: `Bearer ${jwt}` }
-        });
+        const cachedRes = await fetchWithAuth(`${API_ORIGIN}/api/analyses/${encodeURIComponent(videoId)}`);
 
         if (cachedRes.ok) {
             const cachedData = await cachedRes.json();
@@ -168,11 +168,10 @@ async function handleTab(tab) {
             showStatus("Analyzing audio...");
         }
 
-        const analyzeRes = await fetch(`${API_ORIGIN}/api/analyses`, {
+        const analyzeRes = await fetchWithAuth(`${API_ORIGIN}/api/analyses`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${jwt}`
             },
             body: JSON.stringify({
                 videoId,
@@ -181,7 +180,16 @@ async function handleTab(tab) {
         });
 
         if (!analyzeRes.ok) {
-            throw new Error(`Server error (${analyzeRes.status})`);
+            let msg = `Server error (${analyzeRes.status})`;
+            try {
+                const errBody = await analyzeRes.json();
+                if (errBody?.details || errBody?.error) {
+                    msg = `${msg}: ${errBody.details || errBody.error}`;
+                }
+            } catch (_) {
+                // Ignore non-JSON error responses
+            }
+            throw new Error(msg);
         }
 
         const freshData = await analyzeRes.json();

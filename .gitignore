@@ -2,8 +2,10 @@
 node_modules
 mir/venv
 __pycache__/
+data/
 *.pyc
 *.db
 *.sqlite
 *.sqlite3
-cookies.txt
+firebase-service-account.json
+*-firebase-adminsdk-*.json

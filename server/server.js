@@ -22,6 +22,12 @@ import {
   updateUserSong,
   upsertUserProgression,
 } from "../db/sqlite.js";
+import {
+  getFirestoreProgression,
+  isFirestoreEnabled,
+  listFirestoreProgressions,
+  upsertFirestoreProgression,
+} from "../db/firestore.js";
 import { createAuthRouter, requireAuth } from "./auth.js";
 
 const execFileAsync = promisify(execFile);
@@ -108,20 +114,53 @@ app.get("/api/search", async (req, res) => {
   }
 });
 
-// Per-user progressions (MIR analyses)
-app.get("/api/analyses", requireAuth, (req, res) => {
-  const items = listUserProgressions(req.user.id);
-  return res.json(items);
+// Per-user progressions (MIR analyses — Firebase Firestore when configured, SQLite fallback)
+app.get("/api/analyses", requireAuth, async (req, res) => {
+  try {
+    if (isFirestoreEnabled()) {
+      const items = await listFirestoreProgressions(req.user.google_sub);
+      return res.json(items);
+    }
+    const items = listUserProgressions(req.user.id);
+    return res.json(items);
+  } catch (err) {
+    console.error("Error listing analyses:", err);
+    return res.status(500).json({ error: "Failed to load saved progressions" });
+  }
 });
 
-app.get("/api/analyses/:videoId", requireAuth, (req, res) => {
+app.get("/api/analyses/:videoId", requireAuth, async (req, res) => {
   const { videoId } = req.params;
-  const existing = getUserProgression(req.user.id, videoId);
-  if (!existing) {
-    return res.status(404).json({ error: "Nu există progresie salvată pentru acest utilizator." });
+  try {
+    const existing = isFirestoreEnabled()
+      ? await getFirestoreProgression(req.user.google_sub, videoId)
+      : getUserProgression(req.user.id, videoId);
+    if (!existing) {
+      return res.status(404).json({ error: "Nu există progresie salvată pentru acest utilizator." });
+    }
+    return res.json(existing);
+  } catch (err) {
+    console.error("Error fetching analysis:", err);
+    return res.status(500).json({ error: "Failed to load saved progression" });
   }
-  return res.json(existing);
 });
+
+function formatAnalysisErrorDetails(err) {
+  if (err?.killed) {
+    return "Analysis timed out after 240s.";
+  }
+  if (err?.code === "ENOENT") {
+    return `Python binary not found at ${PYTHON_BIN}.`;
+  }
+  const stderr = typeof err?.stderr === "string" ? err.stderr.trim() : "";
+  if (stderr) {
+    const lines = stderr.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 0) {
+      return lines[lines.length - 1];
+    }
+  }
+  return err?.message || "Unknown analysis error.";
+}
 
 app.post("/api/analyses", requireAuth, async (req, res) => {
   const { videoId, url } = req.body || {};
@@ -130,7 +169,10 @@ app.post("/api/analyses", requireAuth, async (req, res) => {
   }
 
   try {
-    const existing = getUserProgression(req.user.id, videoId);
+    const useFirestore = isFirestoreEnabled();
+    const existing = useFirestore
+      ? await getFirestoreProgression(req.user.google_sub, videoId)
+      : getUserProgression(req.user.id, videoId);
     if (existing) {
       return res.json(existing);
     }
@@ -156,37 +198,64 @@ app.post("/api/analyses", requireAuth, async (req, res) => {
       });
     }
 
-    const saved = upsertUserProgression({
-      userId: req.user.id,
-      videoId,
-      youtubeUrl: url,
-      keyName: mirResult.key,
-      progressionName: mirResult.progressionName,
-      progressionDegrees: mirResult.progressionDegrees,
-    });
+    const saved = useFirestore
+      ? await upsertFirestoreProgression({
+          googleSub: req.user.google_sub,
+          videoId,
+          youtubeUrl: url,
+          keyName: mirResult.key,
+          progressionName: mirResult.progressionName,
+          progressionDegrees: mirResult.progressionDegrees,
+        })
+      : upsertUserProgression({
+          userId: req.user.id,
+          videoId,
+          youtubeUrl: url,
+          keyName: mirResult.key,
+          progressionName: mirResult.progressionName,
+          progressionDegrees: mirResult.progressionDegrees,
+        });
 
     return res.status(201).json(saved);
   } catch (err) {
     console.error("Analysis error:", err);
-    return res.status(500).json({ error: "Failed to analyze YouTube audio" });
+    return res.status(500).json({
+      error: "Failed to analyze YouTube audio",
+      details: formatAnalysisErrorDetails(err),
+    });
   }
 });
 
-app.put("/api/analyses/:videoId", requireAuth, (req, res) => {
+app.put("/api/analyses/:videoId", requireAuth, async (req, res) => {
   const { videoId } = req.params;
   const { youtubeUrl, key, progressionName, progressionDegrees, notes } = req.body || {};
 
-  const saved = upsertUserProgression({
-    userId: req.user.id,
-    videoId,
-    youtubeUrl: youtubeUrl || null,
-    keyName: key || "",
-    progressionName: progressionName || "",
-    progressionDegrees: Array.isArray(progressionDegrees) ? progressionDegrees : [],
-    notes: notes || "",
-  });
+  try {
+    const saved = isFirestoreEnabled()
+      ? await upsertFirestoreProgression({
+          googleSub: req.user.google_sub,
+          videoId,
+          youtubeUrl: youtubeUrl || null,
+          keyName: key || "",
+          progressionName: progressionName || "",
+          progressionDegrees: Array.isArray(progressionDegrees) ? progressionDegrees : [],
+          notes: notes || "",
+        })
+      : upsertUserProgression({
+          userId: req.user.id,
+          videoId,
+          youtubeUrl: youtubeUrl || null,
+          keyName: key || "",
+          progressionName: progressionName || "",
+          progressionDegrees: Array.isArray(progressionDegrees) ? progressionDegrees : [],
+          notes: notes || "",
+        });
 
-  return res.json(saved);
+    return res.json(saved);
+  } catch (err) {
+    console.error("Error updating analysis:", err);
+    return res.status(500).json({ error: "Failed to update saved progression" });
+  }
 });
 
 // Per-user saved songs (private in SQLite only, or public in SQLite + Cosmos DB OWL 2 RRF)
