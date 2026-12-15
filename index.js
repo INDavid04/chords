@@ -55,6 +55,14 @@ function initializePlayer(videoId, callback) {
             'onReady': (event) => {
                 event.target.playVideo();
                 if (callback) callback();
+            },
+            'onStateChange': (event) => {
+                if (!currentPlayingTitle) return;
+                if (event.data === YT.PlayerState.PLAYING) {
+                    currentPlayingTitle.classList.add('playing');
+                } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+                    currentPlayingTitle.classList.remove('playing');
+                }
             }
         }
     });
@@ -187,6 +195,46 @@ function playTheSong(event) {
 ///////////
 /// DOM ///
 ///////////
+
+const IS_STATIC_HOST = window.location.hostname.endsWith("github.io");
+const PUBLIC_GOOGLE_CLIENT_ID = "714524545032-ellngebfvsrfal06h2hjhaaocr97u8m9.apps.googleusercontent.com";
+const FIREBASE_WEB_CONFIG = {
+    apiKey: "AIzaSyCh975kwDsg_lG5PhM-ZKDEZy6tmhHuTpM",
+    authDomain: "chords-ece4f.firebaseapp.com",
+    projectId: "chords-ece4f",
+    storageBucket: "chords-ece4f.firebasestorage.app",
+    messagingSenderId: "1031329755733",
+    appId: "1:1031329755733:web:2e62444e5e1a31ff331adc"
+};
+
+let firebaseClientsPromise = null;
+let staticCurrentGoogleSub = null;
+
+async function getFirebaseClients() {
+    if (!firebaseClientsPromise) {
+        firebaseClientsPromise = (async () => {
+            const base = "https://www.gstatic.com/firebasejs/11.1.0";
+            const [appMod, authMod, fsMod] = await Promise.all([
+                import(`${base}/firebase-app.js`),
+                import(`${base}/firebase-auth.js`),
+                import(`${base}/firebase-firestore.js`)
+            ]);
+            const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_WEB_CONFIG);
+            const auth = authMod.getAuth(app);
+            const db = fsMod.getFirestore(app);
+            return { app, auth, db, authMod, fsMod };
+        })();
+    }
+    return firebaseClientsPromise;
+}
+
+function getStaticGoogleSub(fbUser) {
+    if (!fbUser) return null;
+    const googleProvider = Array.isArray(fbUser.providerData)
+        ? fbUser.providerData.find((p) => p.providerId === "google.com")
+        : null;
+    return (googleProvider && googleProvider.uid) || fbUser.uid || null;
+}
 
 function getApiOrigin() {
     if (window.location.protocol === "file:") {
@@ -333,6 +381,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (songKeyInput && autoFillBtn) {
         autoFillBtn.addEventListener("click", async () => {
+            if (IS_STATIC_HOST) {
+                const msg = "Analiza automată MIR nu poate fi folosită încă aici (este disponibilă pe localhost:3000).";
+                openRrfModalLoading("", "Analiză audio (MIR)");
+                if (pianoLoader) pianoLoader.style.display = "none";
+                if (rrfModalResults) {
+                    rrfModalResults.innerHTML = `<p class="rrf-modal-status">${msg}</p>`;
+                }
+                if (formStatus) formStatus.textContent = msg;
+                return;
+            }
             const title = songTitleInput ? songTitleInput.value.trim() : "";
             const artist = songArtistInput ? songArtistInput.value.trim() : "";
             const youtubeUrl = songLinkInput ? songLinkInput.value.trim() : "";
@@ -432,10 +490,21 @@ document.addEventListener('DOMContentLoaded', function() {
         /// Ruleaza sau pune pauza la click pe titlul piesei
         const songTitles = root.querySelectorAll('h2[data-youtube]');
         songTitles.forEach(title => {
-            title.addEventListener('click', function() {
-                const youtubeUrl = this.getAttribute('data-youtube');
+            const titleRow = title.closest('.Title') || title;
+            titleRow.setAttribute('role', 'button');
+            titleRow.setAttribute('tabindex', '0');
+            titleRow.setAttribute('title', 'Click pentru a reda / pune pauză direct aici');
+            const togglePlay = () => {
+                const youtubeUrl = title.getAttribute('data-youtube');
                 if (youtubeUrl) {
-                    playYouTubeVideo(this, youtubeUrl);
+                    playYouTubeVideo(title, youtubeUrl);
+                }
+            };
+            titleRow.addEventListener('click', togglePlay);
+            titleRow.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    togglePlay();
                 }
             });
         });
@@ -459,7 +528,7 @@ document.addEventListener('DOMContentLoaded', function() {
             titleDiv.className = "Title";
 
             const strongEl = document.createElement("strong");
-            strongEl.className = "AddToTop";
+            strongEl.className = "SongKey";
             strongEl.textContent = song.key || "";
             titleDiv.appendChild(strongEl);
 
@@ -584,7 +653,8 @@ document.addEventListener('DOMContentLoaded', function() {
         showHomeSongs();
         if (!chordsContainer) return;
         try {
-            const res = await fetch(`${API_ORIGIN}/api/songs`);
+            const url = IS_STATIC_HOST ? "./songs.json" : `${API_ORIGIN}/api/songs`;
+            const res = await fetch(url);
             const songs = res.ok ? await res.json() : null;
             if (Array.isArray(songs) && songs.length > 0) {
                 renderSongsFromDb(songs, chordsContainer);
@@ -617,6 +687,37 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     async function loadUserLists(selectedListId = null) {
+        if (IS_STATIC_HOST) {
+            if (!staticCurrentGoogleSub) {
+                userLists = [];
+                populateListsDropdowns();
+                return;
+            }
+            try {
+                const { db, fsMod } = await getFirebaseClients();
+                const listsRef = fsMod.collection(db, "users", String(staticCurrentGoogleSub), "lists");
+                const listsSnap = await fsMod.getDocs(listsRef);
+                const lists = [];
+                for (const listDoc of listsSnap.docs) {
+                    const listData = listDoc.data() || {};
+                    const songsRef = fsMod.collection(listDoc.ref, "songs");
+                    const songsSnap = await fsMod.getDocs(fsMod.query(songsRef, fsMod.orderBy("createdAt", "asc")));
+                    const songs = songsSnap.docs.map((sDoc) => ({ id: sDoc.id, ...sDoc.data() }));
+                    lists.push({
+                        id: listDoc.id,
+                        name: listData.name || "Listă fără nume",
+                        createdAt: listData.createdAt || null,
+                        songs
+                    });
+                }
+                lists.sort((a, b) => String(a.name).localeCompare(String(b.name), "ro"));
+                userLists = lists;
+                populateListsDropdowns(selectedListId);
+            } catch (err) {
+                console.error("Failed to load user lists from Firestore:", err);
+            }
+            return;
+        }
         const token = getAuthToken();
         if (!token) {
             userLists = [];
@@ -683,33 +784,55 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     async function initGoogleAuth() {
-        const token = getAuthToken();
-        if (token) {
+        let googleClientId = null;
+
+        if (IS_STATIC_HOST) {
+            googleClientId = PUBLIC_GOOGLE_CLIENT_ID;
             try {
-                const res = await fetch(`${API_ORIGIN}/api/auth/me`, {
-                    headers: { Authorization: `Bearer ${token}` }
+                const { auth, authMod } = await getFirebaseClients();
+                authMod.onAuthStateChanged(auth, (fbUser) => {
+                    staticCurrentGoogleSub = getStaticGoogleSub(fbUser);
+                    if (fbUser) {
+                        updateAuthUi({
+                            name: fbUser.displayName || "",
+                            email: fbUser.email || ""
+                        });
+                    } else {
+                        updateAuthUi(null);
+                    }
                 });
-                if (res.ok) {
-                    const data = await res.json();
-                    updateAuthUi(data.user);
-                } else {
-                    setAuthToken(null);
-                    updateAuthUi(null);
-                }
-            } catch {
+            } catch (err) {
+                console.error("Firebase init failed:", err);
                 updateAuthUi(null);
             }
         } else {
-            updateAuthUi(null);
-        }
+            const token = getAuthToken();
+            if (token) {
+                try {
+                    const res = await fetch(`${API_ORIGIN}/api/auth/me`, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        updateAuthUi(data.user);
+                    } else {
+                        setAuthToken(null);
+                        updateAuthUi(null);
+                    }
+                } catch {
+                    updateAuthUi(null);
+                }
+            } else {
+                updateAuthUi(null);
+            }
 
-        let googleClientId = null;
-        try {
-            const cfgRes = await fetch(`${API_ORIGIN}/api/auth/config`);
-            const cfg = cfgRes.ok ? await cfgRes.json() : {};
-            googleClientId = cfg.googleClientId || null;
-        } catch {
-            googleClientId = null;
+            try {
+                const cfgRes = await fetch(`${API_ORIGIN}/api/auth/config`);
+                const cfg = cfgRes.ok ? await cfgRes.json() : {};
+                googleClientId = cfg.googleClientId || null;
+            } catch {
+                googleClientId = null;
+            }
         }
 
         renderGoogleFallbackButton(googleClientId);
@@ -722,6 +845,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 window.google.accounts.id.initialize({
                     client_id: googleClientId,
                     callback: async (response) => {
+                        if (IS_STATIC_HOST) {
+                            try {
+                                const { auth, authMod } = await getFirebaseClients();
+                                const cred = authMod.GoogleAuthProvider.credential(response.credential);
+                                await authMod.signInWithCredential(auth, cred);
+                            } catch (err) {
+                                console.error("Firebase Google login failed:", err);
+                                if (formStatus) formStatus.textContent = `Eroare autentificare: ${err.message}`;
+                            }
+                            return;
+                        }
                         const loginRes = await fetch(`${API_ORIGIN}/api/auth/google`, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
@@ -755,6 +889,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (logoutBtn) {
         logoutBtn.addEventListener("click", async () => {
+            if (IS_STATIC_HOST) {
+                try {
+                    const { auth, authMod } = await getFirebaseClients();
+                    await authMod.signOut(auth);
+                } catch (err) {
+                    console.error("Firebase signOut failed:", err);
+                }
+                staticCurrentGoogleSub = null;
+                updateAuthUi(null);
+                await loadHomeSongs();
+                return;
+            }
             setAuthToken(null);
             updateAuthUi(null);
             await loadHomeSongs();
@@ -773,37 +919,87 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (deleteListBtn) {
         deleteListBtn.addEventListener("click", async () => {
-            const token = getAuthToken();
             const listId = myListsDropdown ? myListsDropdown.value : "";
-            if (!token || !listId) return;
-            const res = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(listId)}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
+            if (!listId) return;
+            if (!IS_STATIC_HOST && !getAuthToken()) return;
+            if (IS_STATIC_HOST && !staticCurrentGoogleSub) return;
+            if (typeof setNavMenuOpen === "function") setNavMenuOpen(false);
+            deleteListBtn.disabled = true;
+            openRrfModalLoading("Se șterge lista...", "Ștergere listă");
+            try {
+                if (IS_STATIC_HOST) {
+                    const { db, fsMod } = await getFirebaseClients();
+                    const listRef = fsMod.doc(db, "users", String(staticCurrentGoogleSub), "lists", String(listId));
+                    const songsSnap = await fsMod.getDocs(fsMod.collection(listRef, "songs"));
+                    await Promise.all(songsSnap.docs.map((d) => fsMod.deleteDoc(d.ref)));
+                    await fsMod.deleteDoc(listRef);
+                } else {
+                    const token = getAuthToken();
+                    const res = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(listId)}`, {
+                        method: "DELETE",
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    if (!res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        throw new Error(data.error || "Ștergerea listei a eșuat.");
+                    }
+                }
                 await loadUserLists();
                 if (userLists.length === 0) {
                     showHomeSongs();
                 } else {
                     renderSelectedListPanel(userLists[0].id);
                 }
+                closeRrfModal();
+            } catch (err) {
+                console.error(err);
+                if (pianoLoader) pianoLoader.style.display = "none";
+                if (rrfModalResults) {
+                    rrfModalResults.innerHTML = `<p class="rrf-modal-status">Eroare: ${err.message}</p>`;
+                }
+            } finally {
+                deleteListBtn.disabled = false;
             }
         });
     }
 
     if (deleteListSongBtn) {
         deleteListSongBtn.addEventListener("click", async () => {
-            const token = getAuthToken();
             const listId = myListsDropdown ? myListsDropdown.value : "";
             const songId = listSongSelect ? listSongSelect.value : "";
-            if (!token || !listId || !songId) return;
-            const res = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(listId)}/songs/${encodeURIComponent(songId)}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
+            if (!listId || !songId) return;
+            if (!IS_STATIC_HOST && !getAuthToken()) return;
+            if (IS_STATIC_HOST && !staticCurrentGoogleSub) return;
+            if (typeof setNavMenuOpen === "function") setNavMenuOpen(false);
+            deleteListSongBtn.disabled = true;
+            openRrfModalLoading("Se șterge cântarea din listă...", "Ștergere cântare");
+            try {
+                if (IS_STATIC_HOST) {
+                    const { db, fsMod } = await getFirebaseClients();
+                    const songRef = fsMod.doc(db, "users", String(staticCurrentGoogleSub), "lists", String(listId), "songs", String(songId));
+                    await fsMod.deleteDoc(songRef);
+                } else {
+                    const token = getAuthToken();
+                    const res = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(listId)}/songs/${encodeURIComponent(songId)}`, {
+                        method: "DELETE",
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    if (!res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        throw new Error(data.error || "Ștergerea cântării a eșuat.");
+                    }
+                }
                 await loadUserLists(listId);
                 renderSelectedListPanel(listId);
+                closeRrfModal();
+            } catch (err) {
+                console.error(err);
+                if (pianoLoader) pianoLoader.style.display = "none";
+                if (rrfModalResults) {
+                    rrfModalResults.innerHTML = `<p class="rrf-modal-status">Eroare: ${err.message}</p>`;
+                }
+            } finally {
+                deleteListSongBtn.disabled = false;
             }
         });
     }
@@ -822,8 +1018,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if (addSongForm) {
         addSongForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const token = getAuthToken();
-            if (!token) {
+            const isAuthed = IS_STATIC_HOST ? Boolean(staticCurrentGoogleSub) : Boolean(getAuthToken());
+            if (!isAuthed) {
                 if (formStatus) formStatus.textContent = "Autentifică-te cu Google pentru a salva cântarea.";
                 return;
             }
@@ -831,6 +1027,16 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!title) return;
 
             const dest = songDestinationInput ? songDestinationInput.value : "public";
+            if (IS_STATIC_HOST && dest === "public") {
+                const msg = "Publicarea cântărilor publice este disponibilă pe localhost:3000; poți salva în listele tale personale!";
+                if (formStatus) formStatus.textContent = msg;
+                openRrfModalLoading("", "Salvare cântare");
+                if (pianoLoader) pianoLoader.style.display = "none";
+                if (rrfModalResults) rrfModalResults.innerHTML = `<p class="rrf-modal-status">${msg}</p>`;
+                return;
+            }
+
+            const token = getAuthToken();
             const songPayload = {
                 title,
                 artist: songArtistInput ? songArtistInput.value.trim() : "",
@@ -868,36 +1074,72 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
 
                 let targetListId = existingListSelect ? existingListSelect.value : "";
-                if (dest === "new-list") {
-                    const listName = newListNameInput ? newListNameInput.value.trim() : "";
-                    if (!listName) throw new Error("Introdu numele listei noi.");
-                    const listRes = await fetch(`${API_ORIGIN}/api/user/lists`, {
+                if (IS_STATIC_HOST) {
+                    const { db, fsMod } = await getFirebaseClients();
+                    const listsRef = fsMod.collection(db, "users", String(staticCurrentGoogleSub), "lists");
+                    if (dest === "new-list") {
+                        const listName = newListNameInput ? newListNameInput.value.trim() : "";
+                        if (!listName) throw new Error("Introdu numele listei noi.");
+                        const newListRef = await fsMod.addDoc(listsRef, {
+                            name: listName,
+                            createdAt: new Date().toISOString()
+                        });
+                        targetListId = newListRef.id;
+                    }
+                    if (!targetListId) {
+                        throw new Error("Selectează o listă sau creează una nouă.");
+                    }
+                    const songsRef = fsMod.collection(db, "users", String(staticCurrentGoogleSub), "lists", String(targetListId), "songs");
+                    const newYtId = getYouTubeId(songPayload.youtubeUrl);
+                    let existingRef = null;
+                    if (newYtId) {
+                        const snap = await fsMod.getDocs(songsRef);
+                        const match = snap.docs.find((d) => getYouTubeId((d.data() || {}).youtubeUrl) === newYtId);
+                        if (match) existingRef = match.ref;
+                    }
+                    if (existingRef) {
+                        await fsMod.setDoc(existingRef, {
+                            ...songPayload,
+                            updatedAt: new Date().toISOString()
+                        }, { merge: true });
+                    } else {
+                        await fsMod.addDoc(songsRef, {
+                            ...songPayload,
+                            createdAt: new Date().toISOString()
+                        });
+                    }
+                } else {
+                    if (dest === "new-list") {
+                        const listName = newListNameInput ? newListNameInput.value.trim() : "";
+                        if (!listName) throw new Error("Introdu numele listei noi.");
+                        const listRes = await fetch(`${API_ORIGIN}/api/user/lists`, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization: `Bearer ${token}`
+                            },
+                            body: JSON.stringify({ name: listName })
+                        });
+                        const listData = await listRes.json();
+                        if (!listRes.ok) throw new Error(listData.error || "Eroare la crearea listei");
+                        targetListId = listData.id;
+                    }
+
+                    if (!targetListId) {
+                        throw new Error("Selectează o listă sau creează una nouă.");
+                    }
+
+                    const addRes = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(targetListId)}/songs`, {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
                             Authorization: `Bearer ${token}`
                         },
-                        body: JSON.stringify({ name: listName })
+                        body: JSON.stringify(songPayload)
                     });
-                    const listData = await listRes.json();
-                    if (!listRes.ok) throw new Error(listData.error || "Eroare la crearea listei");
-                    targetListId = listData.id;
+                    const addData = await addRes.json();
+                    if (!addRes.ok) throw new Error(addData.error || "Eroare la salvarea în listă");
                 }
-
-                if (!targetListId) {
-                    throw new Error("Selectează o listă sau creează una nouă.");
-                }
-
-                const addRes = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(targetListId)}/songs`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
-                    },
-                    body: JSON.stringify(songPayload)
-                });
-                const addData = await addRes.json();
-                if (!addRes.ok) throw new Error(addData.error || "Eroare la salvarea în listă");
 
                 if (formStatus) formStatus.textContent = "Cântarea a fost adăugată în lista ta (Firebase)!";
                 addSongForm.reset();
@@ -988,6 +1230,14 @@ document.addEventListener('DOMContentLoaded', function() {
         const cleaned = String(q || "").trim();
         if (!cleaned) {
             closeRrfModal();
+            return;
+        }
+        if (IS_STATIC_HOST) {
+            openRrfModalLoading("", `Căutare RRF: „${cleaned}”`);
+            if (pianoLoader) pianoLoader.style.display = "none";
+            if (rrfModalResults) {
+                rrfModalResults.innerHTML = `<p class="rrf-modal-status">Căutarea aproximativă RRF nu poate fi folosită încă aici (folosește căutarea exactă sau localhost:3000).</p>`;
+            }
             return;
         }
         openRrfModalLoading("Se caută aproximativ (RRF în Azure Cosmos DB)...", `Căutare RRF: „${cleaned}”`);
@@ -1097,6 +1347,46 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             playTheSong(event);
+        });
+    }
+
+    /// Hamburger menu in navbar (reparenteaza .HeroActions cand se deschide)
+    const navMenuBtn = document.getElementById("navMenuBtn");
+    const navMenuDrawer = document.getElementById("navMenuDrawer");
+    const heroRight = document.querySelector(".HeroRight");
+    const heroActions = document.querySelector(".HeroActions");
+
+    function setNavMenuOpen(isOpen) {
+        if (!navMenuBtn || !navMenuDrawer) return;
+        navMenuBtn.setAttribute("aria-expanded", String(isOpen));
+        navMenuDrawer.hidden = !isOpen;
+        if (heroActions) {
+            if (isOpen) {
+                navMenuDrawer.appendChild(heroActions);
+            } else if (heroRight) {
+                heroRight.appendChild(heroActions);
+            }
+        }
+    }
+
+    if (navMenuBtn && navMenuDrawer) {
+        navMenuBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = navMenuBtn.getAttribute("aria-expanded") === "true";
+            setNavMenuOpen(!isOpen);
+        });
+
+        document.addEventListener("click", (e) => {
+            if (navMenuDrawer.hidden) return;
+            if (!navMenuDrawer.contains(e.target) && !navMenuBtn.contains(e.target)) {
+                setNavMenuOpen(false);
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && !navMenuDrawer.hidden) {
+                setNavMenuOpen(false);
+            }
         });
     }
 });

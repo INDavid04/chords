@@ -6,7 +6,7 @@ $secondary: #B0A496;
 $titleclamp: clamp(1.4rem, 3vw, 3rem);
 $textclamp: clamp(1.4rem, 3vw, 2rem);
 
-.nav-logo { display: block; width: 45px; height: 45px; }
+.nav-logo { display: block; width: 34px; height: 34px; }
 .primary-shape { fill: #7F8266; }
 .accent-shape { fill: #B0A496; }
 .bg-rect { fill: #EBE5DC; }
@@ -14,14 +14,34 @@ $textclamp: clamp(1.4rem, 3vw, 2rem);
 
 body { margin: 0; padding: 0; background-color: $background; color: $text; font-size: 16px; font-family: Arial, Helvetica, sans-serif; }
 
-header { display: block; position: sticky; top: 0; background-color: $background; z-index: 1; }
-    nav { margin: 0 auto; padding: 0 0.5rem; max-width: 125rem; }
-        nav ul { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0; border-bottom: 2px solid $primary; list-style-type: none; }
+header { display: block; position: sticky; top: 0; background-color: $background; z-index: 10; }
+    nav { position: relative; margin: 0 auto; padding: 0 0.5rem; max-width: 125rem; }
+        nav ul { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0; border-bottom: 1px solid $secondary; list-style-type: none; }
             nav li { height: 100%; }
-                .InputContainer { position: relative; width: 100%; opacity: 0.7; }
-                    .InputContainer:focus, .InputContainer:hover { opacity: 1; }
-                    .InputContainer input { padding-left: 1rem; border: none; border-radius: 2rem; outline: none; width: 100%; height: 3.375rem; background-color: $background; color: $text; font-size: 1rem; font-family: Arial, Helvetica, sans-serif; }
-                nav a { opacity: 0.7; }
+                .InputContainer { position: relative; flex: 1; min-width: 0; }
+                    .InputContainer input { padding-left: 0.75rem; padding-right: 0.5rem; border: none; border-radius: 2rem; outline: none; width: 100%; height: 2.5rem; background-color: $background; color: rgba(127, 130, 102, 0.85); font-size: 0.95rem; font-family: Arial, Helvetica, sans-serif; transition: color 0.15s ease;
+                        &::placeholder { color: rgba(127, 130, 102, 0.85); opacity: 1; transition: color 0.15s ease; }
+                        &:hover, &:focus-visible { color: $text;
+                            &::placeholder { color: $text; }
+                        }
+                        &::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+                    }
+                .NavMenuItem { display: flex; align-items: center; flex-shrink: 0; }
+                    .nav-menu-btn { display: inline-flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: 40px; height: 40px; padding: 0; border: none; background: transparent; cursor: pointer; opacity: 0.85; transition: opacity 0.15s ease;
+                        &:hover, &:focus-visible { opacity: 1; outline: none;
+                            span { background-color: $text; }
+                        }
+                        span { display: block; width: 20px; height: 2px; border-radius: 2px; background-color: $cta; transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.15s ease; }
+                        &[aria-expanded="true"] {
+                            opacity: 1;
+                            span { background-color: $text; }
+                            span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+                            span:nth-child(2) { opacity: 0; }
+                            span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+                        }
+                    }
+                .nav-menu-drawer { box-sizing: border-box; position: absolute; top: calc(100% + 0.5rem); right: 0.5rem; width: min(22rem, calc(100vw - 1rem)); padding: 1.5rem 1.25rem; border: 2px solid $primary; border-radius: 0.5rem; background-color: $background; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); z-index: 20; }
+                nav a { opacity: 0.85; transition: opacity 0.15s ease; }
                     nav a:hover, nav a:focus { opacity: 1; }
                     nav svg {  }
 
@@ -33,16 +53,21 @@ header { display: block; position: sticky; top: 0; background-color: $background
     .HeroContent input, 
     .HeroContent select,
     .HeroContent button,
-    .HeroContent textarea { display: block; box-sizing: border-box; margin: 0.5rem 0 1rem; border: 2px solid $primary; border-radius: 0.3rem; padding: 0.5rem; min-width: 18rem; width: 100%; background-color: $background; color: $text; opacity: 0.7; cursor: pointer;
-        &:hover { opacity: 1; }
+    .HeroContent textarea { display: block; box-sizing: border-box; margin: 0.5rem 0 1rem; border: none; border-bottom: 1px solid $secondary; border-radius: 0; padding: 0.5rem 0; min-width: 18rem; width: 100%; background-color: $background; color: rgba(127, 130, 102, 0.85); cursor: pointer; transition: color 0.15s ease;
+        &::placeholder { color: rgba(127, 130, 102, 0.85); opacity: 1; transition: color 0.15s ease; }
+        &:hover, &:focus-visible { color: $text; outline: none;
+            &::placeholder { color: $text; }
+        }
     }
-    .HeroContent select { background-color: $background; color: $text; color-scheme: dark;
-        option { background-color: $background; color: $text; }
+    .HeroContent select,
+    .nav-menu-drawer select { background-color: $background; color: $cta; color-scheme: dark;
+        option { background-color: $background; color: $cta; }
         @supports (appearance: base-select) {
             appearance: base-select;
-            &::picker-icon { display: none; }
-            &::picker(select) { appearance: base-select; border: none; background: transparent; background-color: transparent; color: $text; box-shadow: none; }
-            option { justify-content: center; padding: 0.45rem 0.6rem; border: none; background: transparent; background-color: transparent; color: $text; text-align: center; opacity: 0.7; }
+            &::picker-icon { content: "▾"; display: inline-block; flex-shrink: 0; margin: 0; color: $cta; font-size: 1.6em; line-height: 0.8; transition: transform 0.2s ease, color 0.15s ease; }
+            &:open::picker-icon { transform: rotate(180deg); color: $text; }
+            &::picker(select) { appearance: base-select; box-sizing: border-box; margin: 0; padding: 0; border: none; width: anchor-size(width); max-width: 100%; overflow-x: hidden; background: transparent; background-color: transparent; color: $text; box-shadow: none; }
+            option { display: block; box-sizing: border-box; width: 100%; max-width: 100%; margin: 0; padding: 0.45rem 0; border: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: transparent; background-color: transparent; color: $cta; text-align: center; opacity: 0.85; transition: opacity 0.15s ease, color 0.15s ease; }
             option::checkmark { display: none; }
             option:hover, option:checked { background: transparent; background-color: transparent; color: $text; opacity: 1; }
             option:checked { display: none; }
@@ -50,61 +75,111 @@ header { display: block; position: sticky; top: 0; background-color: $background
     }
     .HeroContent textarea { resize: none; }
     .HeroForm { display: block; margin: 0; padding: 0; max-width: 32rem; }
-    .HeroForm button { text-align: left; }
-    .HeroForm select { text-align: left; text-align-last: left;
+    .HeroForm button { border: 1px solid $secondary; border-radius: 2rem; padding: 0.5rem 1.8rem; background-color: $background; color: $cta; text-align: center; opacity: 0.85; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        &:hover, &:focus-visible { background-color: $cta; border-color: $cta; color: $background; opacity: 1; }
+    }
+    .HeroForm select { display: flex; justify-content: space-between; align-items: center; text-align: left; text-align-last: left;
         @supports (appearance: base-select) {
-            &::picker(select) { border: 2px solid $primary; border-radius: 0.3rem; background-color: $background; }
-            option { justify-content: flex-start; background-color: $background; text-align: left; }
+            &::picker(select) { border: none; background-color: $background; }
+            option { background-color: $background; padding: 0.45rem 0; text-align: left; }
         }
     }
     .HeroRight { display: flex; justify-content: center; align-items: center; position: relative; margin-top: 1.5rem; width: 100%; max-width: 32rem; min-height: 22rem;
-        @media (orientation: landscape) { margin-top: 0.5rem; min-height: 32rem; }
+        @media (orientation: landscape) { position: sticky; top: calc(3rem + 1px); margin-top: 0.5rem; min-height: 32rem; }
     }
     .HeroImage { display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: 32rem; opacity: 0.1; pointer-events: none; }
-    .HeroActions { display: flex; flex-direction: column; align-items: center; gap: 1.75rem; position: relative; margin: 0 auto; width: 100%; max-width: 22rem; text-align: center; z-index: 1; }
-        .HeroActions button { margin: 0; padding: 0.25rem 0; border: none; background: transparent; color: $secondary; font-size: 1.05rem; text-align: center; opacity: 0.7;
-            &:hover { opacity: 1; }
+    .HeroActions { display: flex; flex-direction: column; align-items: center; gap: 1.75rem; position: relative; margin: 0 auto; min-width: 0; width: 100%; max-width: 22rem; text-align: center; z-index: 1; }
+        .HeroActions button { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 0.25rem 0; border: none; background: transparent; color: $cta; font-size: 1.05rem; text-align: center; opacity: 0.85; cursor: pointer; transition: opacity 0.15s ease, color 0.15s ease;
+            &:hover, &:focus-visible { opacity: 1; color: $text; }
         }
-        .HeroActions select { margin: 0; padding: 0.25rem 0; border: none; border-radius: 0; background: transparent; background-color: transparent; color: $secondary; color-scheme: dark; font-size: 1.05rem; text-align: center; text-align-last: center; opacity: 0.7;
-            &:hover, &:focus { opacity: 1; outline: none; }
+        .HeroActions select { display: flex; justify-content: center; align-items: center; gap: 0.35rem; box-sizing: border-box; max-width: 100%; width: 100%; margin: 0; padding: 0.25rem 0; border: none; border-radius: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: transparent; background-color: transparent; color: $cta; color-scheme: dark; font-size: 1.05rem; text-align: center; text-align-last: center; opacity: 0.85; cursor: pointer; transition: opacity 0.15s ease, color 0.15s ease;
+            &:hover, &:focus, &:open { opacity: 1; color: $text; outline: none; }
+            @supports (appearance: base-select) {
+                &:hover::picker-icon, &:focus::picker-icon { color: $text; }
+            }
         }
-        .HeroListControl { display: flex; flex-direction: column; align-items: center; gap: 1.75rem; width: 100%; }
-        .HeroAuthAction { display: flex; flex-direction: column; align-items: center; gap: 1.75rem; width: 100%; }
-        .HeroUserBadge { display: block; margin: 0; color: $secondary; font-size: 0.85rem; opacity: 0.7; text-align: center; }
+        .HeroListControl { display: flex; flex-direction: column; align-items: center; gap: 1.75rem; min-width: 0; width: 100%;
+            select { padding-bottom: 0; }
+            select + button { margin-top: -1.75rem; padding-top: 0; }
+        }
+        .HeroAuthAction { display: flex; flex-direction: column; align-items: center; gap: 1.75rem; min-width: 0; width: 100%; }
+        .HeroUserBadge { display: block; margin: 0; color: $cta; font-size: 0.85rem; opacity: 0.85; text-align: center; }
         .HeroActions:has(#myListsDropdown:open) > :not(#listsNavGroup),
         .HeroActions:has(#myListsDropdown:open) #listsNavGroup > :not(#myListsDropdown),
         .HeroActions:has(#listSongSelect:open) > :not(#listsNavGroup),
         .HeroActions:has(#listSongSelect:open) #listsNavGroup > :not(#listSongSelect) { visibility: hidden; pointer-events: none; }
         .HeroActions:has(#myListsDropdown:open) #myListsDropdown,
         .HeroActions:has(#listSongSelect:open) #listSongSelect { opacity: 1; }
-        .google-auth-wrap { position: relative; display: inline-flex; justify-content: center; align-items: center; }
+        .google-auth-wrap { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; }
             .google-auth-label { pointer-events: none; }
             .google-btn-overlay { position: absolute; inset: 0; opacity: 0.01; overflow: hidden; display: flex; align-items: center; justify-content: center; }
             .google-auth-wrap:hover .google-auth-label { opacity: 1; }
 
 .Chords { display: flex; flex-direction: column; margin: 0 auto; padding: 0 0.5rem; max-width: 125rem; }
     section { display: flex; flex-direction: column; justify-content: top; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); }
-        .Title { display: flex; align-items: stretch; gap: 1rem; margin-top : 4rem; background-color: $background; }
-            .AddToTop { display: flex; justify-content: center; align-items: center; padding: 0.2rem 1.8rem; border-radius: 2rem; background-color: $cta; color: $background; font-size: $textclamp; cursor: pointer; flex-shrink: 0; }
-                .AddToTop:hover { background-color: $secondary; color: $background; border-color: $secondary; }
-            h2 { margin: 0; flex: 1; min-width: 0; font-size: $textclamp; font-weight: 500; color: $cta;
-                &[data-youtube] {
-                    cursor: pointer;
-                    &:hover {
+        .Title { display: flex; align-items: stretch; gap: 1rem; margin-top: 4rem; border-bottom: 2px solid $cta; border-radius: 2.2rem; background-color: $background; font-size: $textclamp; line-height: 1.4; transition: border-color 0.15s ease, opacity 0.15s ease;
+            &:has(h2[data-youtube]) {
+                cursor: pointer;
+                opacity: 0.85;
+                &:hover {
+                    opacity: 1;
+                    border-color: $text;
+                    .SongKey,
+                    h2[data-youtube]::after {
+                        background-color: $text;
+                    }
+                    h2[data-youtube] {
+                        color: $text;
+                    }
+                }
+                &:has(h2.playing) {
+                    opacity: 0.85;
+                    border-color: $secondary;
+                    &:hover { opacity: 1; }
+                    .SongKey,
+                    h2[data-youtube]::after {
+                        background-color: $secondary;
+                        color: $background;
+                    }
+                    h2[data-youtube]::after {
+                        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2315110E'%3E%3Crect x='6.5' y='5' width='3.5' height='14' rx='1'/%3E%3Crect x='14' y='5' width='3.5' height='14' rx='1'/%3E%3C/svg%3E");
+                    }
+                    h2[data-youtube] {
                         color: $secondary;
                     }
-                    &.playing {
-                        color: $text;
+                }
+            }
+        }
+            .SongKey { display: flex; justify-content: center; align-items: center; padding: 0.2rem 1.8rem; border-radius: 2rem; background-color: $cta; color: $background; font-size: $textclamp; flex-shrink: 0; transition: background-color 0.15s ease, color 0.15s ease; }
+            h2 { display: flex; justify-content: center; align-items: center; flex: 1; min-width: 0; margin: 0; font-size: $textclamp; font-weight: 500; color: $cta; text-align: center; transition: color 0.15s ease;
+                &[data-youtube] {
+                    display: grid;
+                    grid-template-columns: 1fr auto;
+                    align-items: center;
+                    gap: 1rem;
+                    &::after {
+                        content: "";
+                        align-self: stretch;
+                        width: 3.6rem;
+                        min-height: 1.55em;
+                        border-radius: 2rem;
+                        background-color: $cta;
+                        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2315110E'%3E%3Cpath d='M8.5 5v14l10.5-7z'/%3E%3C/svg%3E");
+                        background-repeat: no-repeat;
+                        background-position: center;
+                        background-size: 0.9em 0.9em;
+                        transition: background-color 0.15s ease;
                     }
                 }
             }
         .Song { font-size: $textclamp;
             @media (orientation: landscape) { display: flex; flex-direction: row-reverse; justify-content: space-between; }
         }
-            .SongChords { position: sticky; top: 3.3rem; background-color: $background; align-self: flex-start; font-family: 'Courier New', Courier, monospace; font-weight: 700; line-height: 1.8; 
-                @media (orientation: landscape) { width: 45%; top: 2rem; }
+            .SongChords { position: sticky; top: calc(2.5rem + 1px); background-color: $background; align-self: flex-start; font-family: 'Courier New', Courier, monospace; font-weight: 700; line-height: 1.8; 
+                @media (orientation: landscape) { width: 45%; top: calc(2.5rem + 1px); }
             }
                 .SongChords p { position: relative; margin-left: 2rem; border-left: 2px solid $text; padding: 0.5rem; }
+                    .SongChords p:first-child { margin-top: 0.5rem; }
                     .SongChords span { position: absolute; left: -2rem; }
             .SongLyrics { 
                 @media (orientation: landscape) { width: 50%; }
@@ -112,11 +187,8 @@ header { display: block; position: sticky; top: 0; background-color: $background
 
 .rrf-modal { display: flex; justify-content: center; align-items: center; position: fixed; inset: 0; padding: 1rem; background: rgba(21, 17, 14, 0.84); backdrop-filter: blur(4px); z-index: 100; }
     .rrf-modal-card { padding: 1.25rem; border: 2px solid $primary; border-radius: 0.6rem; width: 100%; max-width: 38rem; max-height: 82vh; overflow-y: auto; background-color: $background; color: $text; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); }
-        .rrf-modal-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; border-bottom: 1px solid $primary; padding-bottom: 0.6rem; }
+        .rrf-modal-header { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-bottom: 1rem; border-bottom: 1px solid $primary; padding-bottom: 0.6rem; text-align: center; }
             .rrf-modal-header h2 { margin: 0; font-size: 1.25rem; color: $text; }
-            .rrf-modal-close { border: 1px solid $primary; border-radius: 0.35rem; width: 2.2rem; height: 2.2rem; background: transparent; color: $text; font-size: 1.3rem; line-height: 1; cursor: pointer;
-                &:hover { border-color: $secondary; color: $secondary; }
-            }
         .piano-loader-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.5rem 0; }
             $pianoStep: 200ms;
             .piano-keys { display: flex; gap: 3px; position: relative; padding: 4px; border: 2px solid $primary; border-radius: 0.4rem; width: 14rem; height: 4.5rem; background: #0d0a08; }
@@ -124,8 +196,8 @@ header { display: block; position: sticky; top: 0; background-color: $background
                 .piano-key.black { position: absolute; top: 4px; border: 1px solid $primary; border-radius: 0 0 3px 3px; width: 7.5%; height: 58%; background: $background; z-index: 2; animation: pianoBlackPress ($pianoStep * 12) ease-in-out infinite; animation-delay: calc(var(--i) * $pianoStep); }
             .rrf-modal-status { margin: 0; color: $secondary; font-size: 0.95rem; text-align: center; }
         .rrf-modal-results { display: flex; flex-direction: column; gap: 0.65rem; }
-            .rrf-result-item { display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem; border: 1px solid $primary; border-radius: 0.4rem; width: 100%; background: transparent; color: $text; text-align: left; cursor: pointer;
-                &:hover { border-color: $cta; background: rgba(127, 130, 102, 0.12); }
+            .rrf-result-item { display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem; border: 1px solid $primary; border-radius: 0.4rem; width: 100%; background: transparent; color: $text; opacity: 0.85; text-align: left; cursor: pointer; transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+                &:hover { border-color: $cta; background: rgba(127, 130, 102, 0.12); opacity: 1; }
             }
                 .rrf-result-key { padding: 0.25rem 0.45rem; border-radius: 1rem; min-width: 2.4rem; background: $cta; color: $background; font-size: 0.85rem; font-weight: 700; text-align: center; }
                 .rrf-result-title { color: $text; font-size: 1rem; }
