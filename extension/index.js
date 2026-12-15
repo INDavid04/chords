@@ -1,6 +1,7 @@
 const API_ORIGIN = "http://localhost:3000";
 
 const status_el = document.getElementById("status-el");
+const ext_piano_loader = document.getElementById("ext-piano-loader");
 const result_el = document.getElementById("result-el");
 const key_el = document.getElementById("key-el");
 const prog_el = document.getElementById("prog-el");
@@ -33,14 +34,20 @@ function extractYoutubeId(rawUrl) {
     return null;
 }
 
-function showStatus(text) {
+function showStatus(text, { loading = false } = {}) {
     status_el.textContent = text;
     status_el.classList.remove("hidden");
     result_el.classList.add("hidden");
+    if (ext_piano_loader) {
+        ext_piano_loader.classList.toggle("hidden", !loading);
+    }
 }
 
 function showAnalysis(data) {
     status_el.classList.add("hidden");
+    if (ext_piano_loader) {
+        ext_piano_loader.classList.add("hidden");
+    }
     result_el.classList.remove("hidden");
     key_el.textContent = `${data.progressionName || "Progresie"} in ${data.key || "?"}`;
     if (Array.isArray(data.progressionDegrees)) {
@@ -165,7 +172,7 @@ async function handleTab(tab) {
         }
 
         if (videoId === currentVideoId) {
-            showStatus("Analyzing audio...");
+            showStatus("Analyzing audio...", { loading: true });
         }
 
         const analyzeRes = await fetchWithAuth(`${API_ORIGIN}/api/analyses`, {

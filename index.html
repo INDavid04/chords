@@ -13,7 +13,7 @@
         <nav>
             <ul>
                 <li>
-                    <a href="#chords">
+                    <a href="./">
                         <svg class="nav-logo" viewBox="0 0 1080 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <rect class="primary-shape" x="473.638" width="133.746" height="180.557" rx="4"/>
                             <rect class="primary-shape" x="493.7" y="180.557" width="93.6223" height="464.768"/>
@@ -62,16 +62,6 @@
                 </li>
                 <li class="InputContainer">
                     <input type="search" id="searchInput" placeholder="Cauta cantarea dupa primul vers din strofa sau refren...">
-                    <button type="button" id="rrfSearchBtn" title="Căutare hibridă RRF în Azure Cosmos DB">RRF</button>
-                </li>
-                <li id="viewSwitchContainer" style="display:flex;gap:8px;align-items:center;">
-                    <button type="button" id="tabCatalogBtn">Catalog</button>
-                    <button type="button" id="tabMySongsBtn" style="display:none;">Cântările mele</button>
-                </li>
-                <li id="authNav" style="display:flex;gap:8px;align-items:center;">
-                    <div id="googleBtnContainer"></div>
-                    <span id="userBadge" style="display:none;"></span>
-                    <button type="button" id="logoutBtn" style="display:none;">Ieșire</button>
                 </li>
             </ul>
         </nav>
@@ -88,13 +78,13 @@
             <label for="songArtist">Artist</label>
             <input type="text" name="songArtist" id="songArtist" placeholder="Alin Timofte">
 
-            <button type="button" id="autoFillBtn">Completeaza automat</button>
-
-            <label for="songKey">Gama</label>
-            <input type="text" name="songKey" id="songKey" placeholder="F">
+            <button type="button" id="autoFillBtn">Completeaza automat (MIR)</button>
 
             <label for="songLink">Link</label>
             <input type="url" name="songLink" id="songLink" placeholder="https://youtu.be/tPdWB7sWtHc">
+
+            <label for="songKey">Gama</label>
+            <input type="text" name="songKey" id="songKey" placeholder="F">
 
             <label for="songChords">Acorduri</label>
             <textarea name="songChords" id="songChords" rows="7" placeholder="S
@@ -108,15 +98,27 @@ C
             <label for="songLyrics">Versuri</label>
             <textarea name="songLyrics" id="songLyrics" rows="5" placeholder="Scrie versurile cântării..."></textarea>
 
-            <label for="songVisibility">Vizibilitate</label>
-            <select name="songVisibility" id="songVisibility">
-                <option value="private">Privat (doar pentru mine)</option>
-                <option value="public">Public (catalog &amp; căutare RRF)</option>
+            <label for="songDestination">Unde salvezi cântarea?</label>
+            <select name="songDestination" id="songDestination">
+                <option value="public">Public (pagina principală &amp; căutare RRF)</option>
+                <option value="existing-list">Adaugă într-o listă existentă</option>
+                <option value="new-list">Creează o listă nouă</option>
             </select>
+
+            <div id="existingListGroup" style="display:none;">
+                <label for="existingListSelect">Alege lista</label>
+                <select id="existingListSelect" name="existingListSelect"></select>
+            </div>
+
+            <div id="newListGroup" style="display:none;">
+                <label for="newListNameInput">Numele listei noi</label>
+                <input type="text" id="newListNameInput" name="newListNameInput" placeholder="ex: Închinare duminică">
+            </div>
 
             <p id="formStatus" style="min-height:1.2em;font-size:0.9rem;"></p>
             <button type="submit">Salveaza modificarile</button>
         </form>
+        <div class="HeroRight">
         <svg class="HeroImage" viewBox="0 0 1080 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect class="primary-shape" x="473.638" width="133.746" height="180.557" rx="4"/>
             <rect class="primary-shape" x="493.7" y="180.557" width="93.6223" height="464.768"/>
@@ -161,7 +163,26 @@ C
             <line class="dark-lines" x1="905.63" y1="414.613" x2="905.63" y2="260.805"/>
             <line class="dark-lines" x1="1026" y1="414.613" x2="1026" y2="260.805"/>
         </svg>
+        <div class="HeroActions">
+            <div id="listsNavGroup" class="HeroListControl" style="display:none;">
+                <select id="myListsDropdown" style="display:none;" aria-label="Toate cantarile publice"></select>
+                <button type="button" id="deleteListBtn" style="display:none;">Șterge lista selectată</button>
+                <select id="listSongSelect" style="display:none;" aria-label="Selectează cântarea de șters"></select>
+                <button type="button" id="deleteListSongBtn" style="display:none;">Șterge cântarea</button>
+            </div>
+            <button type="button" id="searchModeToggleBtn">Activează căutarea aproximativă</button>
+            <div id="authActionContainer" class="HeroAuthAction">
+                <div id="googleAuthWrap" class="google-auth-wrap">
+                    <button type="button" id="googleLabelBtn" class="google-auth-label">Autentifică-te cu Google</button>
+                    <div id="googleBtnContainer" class="google-btn-overlay"></div>
+                </div>
+                <button type="button" id="logoutBtn" style="display:none;">Ieși din cont</button>
+            </div>
+        </div>
+        </div>
     </section>
+
+    <section id="myListsPanel" class="Chords" style="display:none;"></section>
 
     <main id="chords" class="Chords">
 
@@ -6814,6 +6835,33 @@ C
             </div>
         </section>
     </main>
+
+    <div id="rrfModal" class="rrf-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="rrfModalTitle">
+        <div class="rrf-modal-card">
+            <div class="rrf-modal-header">
+                <h2 id="rrfModalTitle">Căutare aproximativă (RRF)</h2>
+                <button type="button" id="rrfModalClose" class="rrf-modal-close" aria-label="Închide">×</button>
+            </div>
+            <div id="pianoLoader" class="piano-loader-wrap" style="display:none;">
+                <div class="piano-keys" aria-hidden="true">
+                    <span class="piano-key white" style="--i:0"></span>
+                    <span class="piano-key black" style="--i:1;left:10.5%"></span>
+                    <span class="piano-key white" style="--i:2"></span>
+                    <span class="piano-key black" style="--i:3;left:24.8%"></span>
+                    <span class="piano-key white" style="--i:4"></span>
+                    <span class="piano-key white" style="--i:5"></span>
+                    <span class="piano-key black" style="--i:6;left:53.4%"></span>
+                    <span class="piano-key white" style="--i:7"></span>
+                    <span class="piano-key black" style="--i:8;left:67.7%"></span>
+                    <span class="piano-key white" style="--i:9"></span>
+                    <span class="piano-key black" style="--i:10;left:82%"></span>
+                    <span class="piano-key white" style="--i:11"></span>
+                </div>
+                <p id="rrfModalStatus" class="rrf-modal-status">Se caută aproximativ (RRF în Azure Cosmos DB)...</p>
+            </div>
+            <div id="rrfModalResults" class="rrf-modal-results"></div>
+        </div>
+    </div>
 
     <script src="./index.js"></script>
 </body>

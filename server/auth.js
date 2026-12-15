@@ -1,7 +1,7 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
-import { getUserById, upsertGoogleUser } from "../db/sqlite.js";
+import { getFirestoreUser, upsertFirestoreUser } from "../db/firestore.js";
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev-only-change-me-in-production";
 const JWT_EXPIRES_IN = "30d";
@@ -17,7 +17,7 @@ const oauthClient = new OAuth2Client();
 export function signUserToken(user) {
   return jwt.sign(
     {
-      sub: String(user.id),
+      sub: String(user.google_sub || user.id),
       email: user.email,
       name: user.name || "",
     },
@@ -34,7 +34,7 @@ function extractBearerToken(req) {
   return null;
 }
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const token = extractBearerToken(req);
   if (!token) {
     return res.status(401).json({ error: "Autentificare necesară (lipsește token-ul Bearer)." });
@@ -42,8 +42,7 @@ export function requireAuth(req, res, next) {
 
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const userId = Number(payload.sub);
-    const user = getUserById(userId);
+    const user = await getFirestoreUser(String(payload.sub));
     if (!user) {
       return res.status(401).json({ error: "Utilizator inexistent." });
     }
@@ -54,7 +53,7 @@ export function requireAuth(req, res, next) {
   }
 }
 
-export function optionalAuth(req, _res, next) {
+export async function optionalAuth(req, _res, next) {
   const token = extractBearerToken(req);
   if (!token) {
     req.user = null;
@@ -62,7 +61,7 @@ export function optionalAuth(req, _res, next) {
   }
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    req.user = getUserById(Number(payload.sub));
+    req.user = await getFirestoreUser(String(payload.sub));
   } catch {
     req.user = null;
   }
@@ -124,7 +123,7 @@ export function createAuthRouter() {
         ? await verifyGoogleIdToken(idToken)
         : await verifyGoogleAccessToken(accessToken);
 
-      const user = upsertGoogleUser(profile);
+      const user = await upsertFirestoreUser(profile);
       const token = signUserToken(user);
       return res.json({ token, user });
     } catch (err) {

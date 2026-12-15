@@ -118,19 +118,6 @@ function playYouTubeVideo(titleElement, youtubeUrl) {
     }
 }
 
-///////////////////////////////////
-/// Move the section to the top ///
-///////////////////////////////////
-
-function totop(target) {
-    const element = target.currentTarget ? target.currentTarget : target;
-    const section = element.closest('section');
-    if (section) {
-        const parentContainer = section.parentElement;
-        parentContainer.prepend(section);
-    }
-}
-
 /////////////////////
 /// Search a song ///
 /////////////////////
@@ -156,6 +143,7 @@ function searchTheSong() {
 
 function playTheSong(event) {
     if (event.key === 'Enter') {
+        event.preventDefault();
         const searchInput = document.getElementById('searchInput');
         const searchInputLower = searchInput.value.trim().toLowerCase();
 
@@ -163,7 +151,10 @@ function playTheSong(event) {
             return;
         }
 
-        const songTitles = document.querySelectorAll('h2[data-youtube]');
+        const activeRoot = currentView === "lists"
+            ? document.getElementById("myListsPanel")
+            : document.getElementById("chords");
+        const songTitles = (activeRoot || document).querySelectorAll('h2[data-youtube]');
         let matchedTitle = null;
 
         songTitles.forEach(function(title) {
@@ -175,8 +166,6 @@ function playTheSong(event) {
 
         if (matchedTitle) {
             const youtubeurl = matchedTitle.getAttribute('data-youtube');
-
-            totop(matchedTitle);
 
             const section = matchedTitle.closest('section');
             if (section) {
@@ -212,7 +201,10 @@ function getApiOrigin() {
 
 const API_ORIGIN = getApiOrigin();
 const TOKEN_STORAGE_KEY = "chords_jwt";
-let currentView = "catalog";
+let currentView = "home";
+let searchMode = "exact";
+let userLists = [];
+let initialChordsHtml = "";
 
 function getAuthToken() {
     return localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -258,56 +250,170 @@ document.addEventListener('DOMContentLoaded', function() {
     const songLinkInput = document.getElementById("songLink");
     const songChordsInput = document.getElementById("songChords");
     const songLyricsInput = document.getElementById("songLyrics");
-    const songVisibilityInput = document.getElementById("songVisibility");
+    const songDestinationInput = document.getElementById("songDestination");
+    const existingListGroup = document.getElementById("existingListGroup");
+    const existingListSelect = document.getElementById("existingListSelect");
+    const newListGroup = document.getElementById("newListGroup");
+    const newListNameInput = document.getElementById("newListNameInput");
     const addSongForm = document.getElementById("addSongForm");
     const formStatus = document.getElementById("formStatus");
     const autoFillBtn = document.getElementById("autoFillBtn");
 
+    const googleAuthWrap = document.getElementById("googleAuthWrap");
     const googleBtnContainer = document.getElementById("googleBtnContainer");
-    const userBadge = document.getElementById("userBadge");
     const logoutBtn = document.getElementById("logoutBtn");
-    const tabCatalogBtn = document.getElementById("tabCatalogBtn");
-    const tabMySongsBtn = document.getElementById("tabMySongsBtn");
-    const rrfSearchBtn = document.getElementById("rrfSearchBtn");
+    const listsNavGroup = document.getElementById("listsNavGroup");
+    const myListsDropdown = document.getElementById("myListsDropdown");
+    const deleteListBtn = document.getElementById("deleteListBtn");
+    const listSongSelect = document.getElementById("listSongSelect");
+    const deleteListSongBtn = document.getElementById("deleteListSongBtn");
+    const myListsPanel = document.getElementById("myListsPanel");
+    const searchModeToggleBtn = document.getElementById("searchModeToggleBtn");
     const chordsContainer = document.getElementById("chords");
+    if (chordsContainer) {
+        initialChordsHtml = chordsContainer.innerHTML;
+    }
 
-    if (songTitleInput && songKeyInput && autoFillBtn) {
+    async function analyzeYoutubeWithMir(title, artist, youtubeUrl) {
+        openRrfModalLoading(`Se verifică baza de date și se analizează audio (MIR)...`, "Analiză audio (MIR)");
+        try {
+            const headers = { "Content-Type": "application/json" };
+            const token = getAuthToken();
+            if (token) headers.Authorization = `Bearer ${token}`;
+
+            const response = await fetch(`${API_ORIGIN}/api/auto-complete`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify({ title, artist, youtubeUrl })
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.details || data.error || "Eroare la analiza MIR");
+            }
+            if (songLinkInput && data.youtubeUrl) {
+                songLinkInput.value = data.youtubeUrl;
+            }
+            songKeyInput.value = data.majorKey || "";
+
+            if (data.foundInDb) {
+                if (songTitleInput && data.title) songTitleInput.value = data.title;
+                if (songArtistInput && data.artist) songArtistInput.value = data.artist;
+                if (songChordsInput && Array.isArray(data.sections) && data.sections.length > 0) {
+                    songChordsInput.value = data.sections
+                        .map((s) => `${s.section || "S"}\n${s.chords || ""}`)
+                        .join("\n") + "\n";
+                }
+                if (songLyricsInput && data.lyrics !== undefined) {
+                    songLyricsInput.value = data.lyrics || "";
+                }
+                if (formStatus) {
+                    const lyricsLen = (data.lyrics || "").length;
+                    formStatus.textContent = `Încărcat din baza de date (${data.source || "DB"}, versuri: ${lyricsLen} caractere) — gata de editare!`;
+                }
+            } else {
+                if (songChordsInput && Array.isArray(data.progressionDegrees) && data.progressionDegrees.length > 0) {
+                    songChordsInput.value = `S\n${data.progressionDegrees.join(" - ")}\n`;
+                }
+                if (formStatus) {
+                    formStatus.textContent = data.progressionName
+                        ? `Completat automat (Gama: ${data.majorKey}, Progresie: ${data.progressionName}).`
+                        : `Completat automat (Gama: ${data.majorKey}).`;
+                }
+            }
+            closeRrfModal();
+        } catch (err) {
+            console.error(err);
+            if (pianoLoader) pianoLoader.style.display = "none";
+            if (rrfModalResults) {
+                rrfModalResults.innerHTML = `<p class="rrf-modal-status">Eroare MIR: ${err.message}</p>`;
+            }
+            if (formStatus) formStatus.textContent = `Eroare MIR: ${err.message}`;
+        }
+    }
+
+    if (songKeyInput && autoFillBtn) {
         autoFillBtn.addEventListener("click", async () => {
-            const title = songTitleInput.value.trim();
+            const title = songTitleInput ? songTitleInput.value.trim() : "";
             const artist = songArtistInput ? songArtistInput.value.trim() : "";
-            if (!title) {
-                songKeyInput.focus();
-                songKeyInput.placeholder = "Scrie intai titlul piesei!";
+            const youtubeUrl = songLinkInput ? songLinkInput.value.trim() : "";
+            if (!youtubeUrl && !title) {
+                if (formStatus) formStatus.textContent = "Introdu titlul piesei (sau link-ul YouTube) pentru analiză MIR.";
+                if (songTitleInput) songTitleInput.focus();
                 return;
             }
-            const originalBtnText = autoFillBtn.textContent;
+
             autoFillBtn.disabled = true;
-            autoFillBtn.textContent = "Se cauta...";
-            songKeyInput.value = "";
-            if (songLinkInput) {
-                songLinkInput.value = "";
-            }
             try {
-                const response = await fetch(`${API_ORIGIN}/api/auto-complete`, {
+                if (youtubeUrl) {
+                    await analyzeYoutubeWithMir(title, artist, youtubeUrl);
+                    return;
+                }
+
+                openRrfModalLoading("Se caută variante pe YouTube...", `Alege varianta YouTube: „${title}”`);
+                const ytRes = await fetch(`${API_ORIGIN}/api/youtube-search`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ title, artist })
                 });
-                const data = await response.json();
-                if (!response.ok) {
-                    throw new Error(data.error);
+                const ytData = await ytRes.json();
+                if (!ytRes.ok) {
+                    throw new Error(ytData.error || "Căutarea pe YouTube a eșuat.");
                 }
-                songKeyInput.value = data.majorKey || "";
-                if (songLinkInput && data.youtubeUrl) {
-                    const validId = typeof getYouTubeId === "function" ? getYouTubeId(data.youtubeUrl) : true;
-                    songLinkInput.value = validId ? data.youtubeUrl : "";
+                const candidates = Array.isArray(ytData.results) ? ytData.results : [];
+                if (pianoLoader) pianoLoader.style.display = "none";
+                if (!rrfModalResults) return;
+                rrfModalResults.innerHTML = "";
+
+                if (candidates.length === 0) {
+                    rrfModalResults.innerHTML = `<p class="rrf-modal-status">Nu s-au găsit rezultate YouTube.</p>`;
+                    return;
+                }
+
+                for (const item of candidates) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "rrf-result-item";
+
+                    if (item.thumbnail) {
+                        const img = document.createElement("img");
+                        img.src = item.thumbnail;
+                        img.alt = item.title || "";
+                        img.className = "yt-result-thumb";
+                        btn.appendChild(img);
+                    }
+
+                    const info = document.createElement("div");
+                    info.className = "yt-result-info";
+
+                    const tSpan = document.createElement("span");
+                    tSpan.className = "rrf-result-title";
+                    tSpan.textContent = item.title || item.url;
+                    info.appendChild(tSpan);
+
+                    const metaParts = [item.channel, item.duration].filter(Boolean);
+                    if (metaParts.length > 0) {
+                        const metaSpan = document.createElement("span");
+                        metaSpan.className = "yt-result-meta";
+                        metaSpan.textContent = metaParts.join(" • ");
+                        info.appendChild(metaSpan);
+                    }
+
+                    btn.appendChild(info);
+                    btn.addEventListener("click", async () => {
+                        if (songLinkInput) songLinkInput.value = item.url;
+                        await analyzeYoutubeWithMir(title, artist, item.url);
+                    });
+                    rrfModalResults.appendChild(btn);
                 }
             } catch (err) {
                 console.error(err);
-                songKeyInput.placeholder = "Eroare la preluarea gamei";
+                if (pianoLoader) pianoLoader.style.display = "none";
+                if (rrfModalResults) {
+                    rrfModalResults.innerHTML = `<p class="rrf-modal-status">Eroare: ${err.message}</p>`;
+                }
+                if (formStatus) formStatus.textContent = `Eroare: ${err.message}`;
             } finally {
                 autoFillBtn.disabled = false;
-                autoFillBtn.textContent = originalBtnText;
             }
         });
     }
@@ -323,12 +429,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function bindSongEvents(root = document) {
-        /// Muta piesa sus la click pe gama
-        const toTopButtons = root.querySelectorAll('.AddToTop');
-        toTopButtons.forEach(function(button) {
-            button.addEventListener('click', totop);
-        });
-
         /// Ruleaza sau pune pauza la click pe titlul piesei
         const songTitles = root.querySelectorAll('h2[data-youtube]');
         songTitles.forEach(title => {
@@ -341,12 +441,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    function renderSongsFromDb(songs, container, { isMySongs = false } = {}) {
+    function renderSongsFromDb(songs, container, { listId = null } = {}) {
         container.innerHTML = "";
         if (!Array.isArray(songs) || songs.length === 0) {
             const emptyMsg = document.createElement("p");
-            emptyMsg.textContent = isMySongs
-                ? "Nu ai nicio cântare salvată încă."
+            emptyMsg.textContent = listId
+                ? "Această listă nu conține nicio cântare încă."
                 : "Nu s-au găsit cântări.";
             container.appendChild(emptyMsg);
             return;
@@ -369,60 +469,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             h2El.textContent = song.title || "";
             titleDiv.appendChild(h2El);
-
-            if (isMySongs) {
-                const badge = document.createElement("span");
-                badge.style.fontSize = "0.75rem";
-                badge.style.marginLeft = "8px";
-                badge.textContent = song.visibility === "public" ? "[Public]" : "[Privat]";
-                titleDiv.appendChild(badge);
-
-                const delBtn = document.createElement("button");
-                delBtn.type = "button";
-                delBtn.textContent = "Șterge";
-                delBtn.style.marginLeft = "8px";
-                delBtn.addEventListener("click", async () => {
-                    const token = getAuthToken();
-                    if (!token) return;
-                    const res = await fetch(`${API_ORIGIN}/api/user/songs/${song.id}`, {
-                        method: "DELETE",
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
-                    if (res.ok) {
-                        await loadMySongs();
-                    }
-                });
-                titleDiv.appendChild(delBtn);
-            } else if (getAuthToken()) {
-                const saveBtn = document.createElement("button");
-                saveBtn.type = "button";
-                saveBtn.textContent = "Salvează";
-                saveBtn.style.marginLeft = "8px";
-                saveBtn.addEventListener("click", async () => {
-                    const token = getAuthToken();
-                    const res = await fetch(`${API_ORIGIN}/api/user/songs`, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            Authorization: `Bearer ${token}`
-                        },
-                        body: JSON.stringify({
-                            title: song.title,
-                            artist: song.artist || "",
-                            key: song.key || "",
-                            youtubeUrl: song.youtubeUrl || "",
-                            sections: song.sections || [],
-                            lyrics: song.lyrics || "",
-                            visibility: "private"
-                        })
-                    });
-                    if (res.ok) {
-                        saveBtn.textContent = "Salvat!";
-                        saveBtn.disabled = true;
-                    }
-                });
-                titleDiv.appendChild(saveBtn);
-            }
 
             const songDiv = document.createElement("div");
             songDiv.className = "Song";
@@ -455,14 +501,93 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    async function loadCatalogSongs() {
-        currentView = "catalog";
+    function populateListsDropdowns(selectedListId = null) {
+        const dropdowns = [myListsDropdown, existingListSelect].filter(Boolean);
+        for (const sel of dropdowns) {
+            sel.innerHTML = "";
+            if (sel === myListsDropdown) {
+                const htmlPlaceholder = sel.querySelector('option[value=""]')?.textContent?.trim();
+                const placeholderText = sel.dataset.placeholder || htmlPlaceholder || sel.getAttribute("aria-label") || "Toate cantarile publice";
+                sel.dataset.placeholder = placeholderText;
+                const placeholderOpt = document.createElement("option");
+                placeholderOpt.value = "";
+                placeholderOpt.textContent = placeholderText;
+                sel.appendChild(placeholderOpt);
+            } else if (userLists.length === 0) {
+                const opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = "Nicio listă creată încă";
+                sel.appendChild(opt);
+            }
+            for (const list of userLists) {
+                const opt = document.createElement("option");
+                opt.value = list.id;
+                opt.textContent = `${list.name} (${(list.songs || []).length})`;
+                if (selectedListId && list.id === selectedListId) {
+                    opt.selected = true;
+                }
+                sel.appendChild(opt);
+            }
+        }
+        if (myListsDropdown) {
+            myListsDropdown.disabled = false;
+            myListsDropdown.style.display = "block";
+        }
+    }
+
+    function syncListActionControls(activeList = null) {
+        const inLists = currentView === "lists";
+        if (deleteListBtn) {
+            deleteListBtn.style.display = inLists && activeList ? "block" : "none";
+        }
+        const songs = activeList && Array.isArray(activeList.songs) ? activeList.songs : [];
+        if (listSongSelect) {
+            listSongSelect.innerHTML = "";
+            for (const s of songs) {
+                const opt = document.createElement("option");
+                opt.value = s.id;
+                opt.textContent = s.title || "Fără titlu";
+                listSongSelect.appendChild(opt);
+            }
+            listSongSelect.style.display = inLists && songs.length > 0 ? "block" : "none";
+        }
+        if (deleteListSongBtn) {
+            deleteListSongBtn.style.display = inLists && songs.length > 0 ? "block" : "none";
+        }
+        if (searchModeToggleBtn) {
+            if (inLists) {
+                searchMode = "exact";
+                if (typeof updateSearchModeUi === "function") updateSearchModeUi();
+                searchModeToggleBtn.style.display = "none";
+            } else {
+                searchModeToggleBtn.style.display = "block";
+            }
+        }
+    }
+
+    function showHomeSongs() {
+        currentView = "home";
+        if (myListsPanel) myListsPanel.style.display = "none";
+        if (chordsContainer) chordsContainer.style.display = "flex";
+        syncListActionControls(null);
+    }
+
+    function restoreHomeSongs() {
+        showHomeSongs();
+        if (chordsContainer && initialChordsHtml) {
+            chordsContainer.innerHTML = initialChordsHtml;
+            bindSongEvents(chordsContainer);
+        }
+    }
+
+    async function loadHomeSongs() {
+        showHomeSongs();
         if (!chordsContainer) return;
         try {
             const res = await fetch(`${API_ORIGIN}/api/songs`);
             const songs = res.ok ? await res.json() : null;
             if (Array.isArray(songs) && songs.length > 0) {
-                renderSongsFromDb(songs, chordsContainer, { isMySongs: false });
+                renderSongsFromDb(songs, chordsContainer);
                 bindSongEvents(chordsContainer);
             }
         } catch {
@@ -470,38 +595,91 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    async function loadMySongs() {
+    function renderSelectedListPanel(listId) {
+        if (!myListsPanel) return;
+        currentView = "lists";
+        if (chordsContainer) chordsContainer.style.display = "none";
+        myListsPanel.style.display = "flex";
+        myListsPanel.innerHTML = "";
+
+        const activeList = userLists.find((l) => l.id === listId) || userLists[0] || null;
+        syncListActionControls(activeList);
+
+        if (!activeList) {
+            const msg = document.createElement("p");
+            msg.textContent = "Nu ai nicio listă încă. Creează una din formular!";
+            myListsPanel.appendChild(msg);
+            return;
+        }
+
+        renderSongsFromDb(activeList.songs || [], myListsPanel, { listId: activeList.id });
+        bindSongEvents(myListsPanel);
+    }
+
+    async function loadUserLists(selectedListId = null) {
         const token = getAuthToken();
-        if (!token || !chordsContainer) return;
-        currentView = "my-songs";
+        if (!token) {
+            userLists = [];
+            populateListsDropdowns();
+            return;
+        }
         try {
-            const res = await fetch(`${API_ORIGIN}/api/user/songs`, {
+            const res = await fetch(`${API_ORIGIN}/api/user/lists`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (!res.ok) return;
-            const songs = await res.json();
-            renderSongsFromDb(songs, chordsContainer, { isMySongs: true });
-            bindSongEvents(chordsContainer);
+            userLists = await res.json();
+            populateListsDropdowns(selectedListId);
         } catch (err) {
-            console.error("Failed to load user songs:", err);
+            console.error("Failed to load user lists:", err);
         }
     }
 
     function updateAuthUi(user) {
         if (user) {
-            if (googleBtnContainer) googleBtnContainer.style.display = "none";
-            if (userBadge) {
-                userBadge.textContent = user.name || user.email;
-                userBadge.style.display = "inline";
+            if (googleAuthWrap) googleAuthWrap.style.display = "none";
+            if (logoutBtn) {
+                const displayName = user.name || user.email || "";
+                logoutBtn.textContent = displayName ? `Ieși din contul ${displayName}` : "Ieși din cont";
+                logoutBtn.style.display = "block";
             }
-            if (logoutBtn) logoutBtn.style.display = "inline-block";
-            if (tabMySongsBtn) tabMySongsBtn.style.display = "inline-block";
+            if (listsNavGroup) listsNavGroup.style.display = "flex";
+            if (myListsDropdown) {
+                myListsDropdown.innerHTML = '<option value="">Se încarcă listele...</option>';
+                myListsDropdown.disabled = true;
+                myListsDropdown.style.display = "block";
+            }
+            loadUserLists();
         } else {
-            if (googleBtnContainer) googleBtnContainer.style.display = "block";
-            if (userBadge) userBadge.style.display = "none";
-            if (logoutBtn) logoutBtn.style.display = "none";
-            if (tabMySongsBtn) tabMySongsBtn.style.display = "none";
+            if (googleAuthWrap) googleAuthWrap.style.display = "inline-flex";
+            if (logoutBtn) {
+                logoutBtn.title = "";
+                logoutBtn.style.display = "none";
+            }
+            if (listsNavGroup) listsNavGroup.style.display = "none";
+            userLists = [];
+            populateListsDropdowns();
+            showHomeSongs();
         }
+    }
+
+    function renderGoogleFallbackButton(googleClientId) {
+        if (!googleBtnContainer || googleBtnContainer.querySelector(".g_id_signin, iframe")) return;
+        googleBtnContainer.innerHTML = "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "googleFallbackBtn";
+        btn.setAttribute("aria-label", "Autentifică-te cu Google");
+        btn.style.width = "100%";
+        btn.style.height = "100%";
+        btn.addEventListener("click", () => {
+            if (window.google?.accounts?.id && googleClientId) {
+                window.google.accounts.id.prompt();
+            } else if (formStatus) {
+                formStatus.textContent = "Scriptul Google Sign-In nu s-a putut încărca (verifică conexiunea sau ad-blocker-ul).";
+            }
+        });
+        googleBtnContainer.appendChild(btn);
     }
 
     async function initGoogleAuth() {
@@ -525,12 +703,24 @@ document.addEventListener('DOMContentLoaded', function() {
             updateAuthUi(null);
         }
 
+        let googleClientId = null;
         try {
             const cfgRes = await fetch(`${API_ORIGIN}/api/auth/config`);
             const cfg = cfgRes.ok ? await cfgRes.json() : {};
-            if (cfg.googleClientId && window.google?.accounts?.id && googleBtnContainer) {
+            googleClientId = cfg.googleClientId || null;
+        } catch {
+            googleClientId = null;
+        }
+
+        renderGoogleFallbackButton(googleClientId);
+
+        if (!googleClientId || !googleBtnContainer) return;
+
+        let attempts = 0;
+        const tryInitGsi = () => {
+            if (window.google?.accounts?.id) {
                 window.google.accounts.id.initialize({
-                    client_id: cfg.googleClientId,
+                    client_id: googleClientId,
                     callback: async (response) => {
                         const loginRes = await fetch(`${API_ORIGIN}/api/auth/google`, {
                             method: "POST",
@@ -541,35 +731,92 @@ document.addEventListener('DOMContentLoaded', function() {
                             const data = await loginRes.json();
                             setAuthToken(data.token);
                             updateAuthUi(data.user);
-                            if (currentView === "catalog") {
-                                await loadCatalogSongs();
+                            if (currentView === "home") {
+                                await loadHomeSongs();
                             }
                         }
                     }
                 });
+                googleBtnContainer.innerHTML = "";
                 window.google.accounts.id.renderButton(googleBtnContainer, {
                     theme: "outline",
-                    size: "medium"
+                    size: "large",
+                    text: "signin_with"
                 });
+                return;
             }
-        } catch {
-            // Google Sign-In script not configured yet
-        }
+            attempts += 1;
+            if (attempts < 40) {
+                setTimeout(tryInitGsi, 250);
+            }
+        };
+        tryInitGsi();
     }
 
     if (logoutBtn) {
         logoutBtn.addEventListener("click", async () => {
             setAuthToken(null);
             updateAuthUi(null);
-            await loadCatalogSongs();
+            await loadHomeSongs();
         });
     }
 
-    if (tabCatalogBtn) {
-        tabCatalogBtn.addEventListener("click", loadCatalogSongs);
+    if (myListsDropdown) {
+        myListsDropdown.addEventListener("change", () => {
+            if (!myListsDropdown.value) {
+                showHomeSongs();
+                return;
+            }
+            renderSelectedListPanel(myListsDropdown.value);
+        });
     }
-    if (tabMySongsBtn) {
-        tabMySongsBtn.addEventListener("click", loadMySongs);
+
+    if (deleteListBtn) {
+        deleteListBtn.addEventListener("click", async () => {
+            const token = getAuthToken();
+            const listId = myListsDropdown ? myListsDropdown.value : "";
+            if (!token || !listId) return;
+            const res = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(listId)}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                await loadUserLists();
+                if (userLists.length === 0) {
+                    showHomeSongs();
+                } else {
+                    renderSelectedListPanel(userLists[0].id);
+                }
+            }
+        });
+    }
+
+    if (deleteListSongBtn) {
+        deleteListSongBtn.addEventListener("click", async () => {
+            const token = getAuthToken();
+            const listId = myListsDropdown ? myListsDropdown.value : "";
+            const songId = listSongSelect ? listSongSelect.value : "";
+            if (!token || !listId || !songId) return;
+            const res = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(listId)}/songs/${encodeURIComponent(songId)}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                await loadUserLists(listId);
+                renderSelectedListPanel(listId);
+            }
+        });
+    }
+
+    function syncDestinationFields() {
+        const dest = songDestinationInput ? songDestinationInput.value : "public";
+        if (existingListGroup) existingListGroup.style.display = dest === "existing-list" ? "block" : "none";
+        if (newListGroup) newListGroup.style.display = dest === "new-list" ? "block" : "none";
+    }
+
+    if (songDestinationInput) {
+        songDestinationInput.addEventListener("change", syncDestinationFields);
+        syncDestinationFields();
     }
 
     if (addSongForm) {
@@ -583,71 +830,273 @@ document.addEventListener('DOMContentLoaded', function() {
             const title = songTitleInput ? songTitleInput.value.trim() : "";
             if (!title) return;
 
-            const payload = {
+            const dest = songDestinationInput ? songDestinationInput.value : "public";
+            const songPayload = {
                 title,
                 artist: songArtistInput ? songArtistInput.value.trim() : "",
                 key: songKeyInput ? songKeyInput.value.trim() : "",
                 youtubeUrl: songLinkInput ? songLinkInput.value.trim() : "",
                 sections: parseChordsTextarea(songChordsInput ? songChordsInput.value : ""),
-                lyrics: songLyricsInput ? songLyricsInput.value.trim() : "",
-                visibility: songVisibilityInput ? songVisibilityInput.value : "private"
+                lyrics: songLyricsInput ? songLyricsInput.value.trim() : ""
             };
 
             if (formStatus) formStatus.textContent = "Se salvează...";
+            openRrfModalLoading(
+                dest === "public"
+                    ? "Se salvează cântarea în Azure Cosmos DB (OWL 2 + vectori)..."
+                    : "Se salvează cântarea în lista ta (Firebase)...",
+                "Salvare cântare"
+            );
             try {
-                const res = await fetch(`${API_ORIGIN}/api/user/songs`, {
+                if (dest === "public") {
+                    const res = await fetch(`${API_ORIGIN}/api/public/songs`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`
+                        },
+                        body: JSON.stringify(songPayload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Eroare la publicare");
+                    if (formStatus) formStatus.textContent = "Publicat pe pagina principală & în Azure Cosmos DB (RRF)!";
+                    addSongForm.reset();
+                    syncDestinationFields();
+                    await loadHomeSongs();
+                    closeRrfModal();
+                    return;
+                }
+
+                let targetListId = existingListSelect ? existingListSelect.value : "";
+                if (dest === "new-list") {
+                    const listName = newListNameInput ? newListNameInput.value.trim() : "";
+                    if (!listName) throw new Error("Introdu numele listei noi.");
+                    const listRes = await fetch(`${API_ORIGIN}/api/user/lists`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ name: listName })
+                    });
+                    const listData = await listRes.json();
+                    if (!listRes.ok) throw new Error(listData.error || "Eroare la crearea listei");
+                    targetListId = listData.id;
+                }
+
+                if (!targetListId) {
+                    throw new Error("Selectează o listă sau creează una nouă.");
+                }
+
+                const addRes = await fetch(`${API_ORIGIN}/api/user/lists/${encodeURIComponent(targetListId)}/songs`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`
                     },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify(songPayload)
                 });
-                const data = await res.json();
-                if (!res.ok) {
-                    throw new Error(data.error || "Eroare la salvare");
-                }
-                if (formStatus) {
-                    formStatus.textContent = payload.visibility === "public"
-                        ? "Salvat și publicat în Azure Cosmos DB (RRF)!"
-                        : "Salvat privat în contul tău!";
-                }
+                const addData = await addRes.json();
+                if (!addRes.ok) throw new Error(addData.error || "Eroare la salvarea în listă");
+
+                if (formStatus) formStatus.textContent = "Cântarea a fost adăugată în lista ta (Firebase)!";
                 addSongForm.reset();
-                await loadMySongs();
+                syncDestinationFields();
+                await loadUserLists(targetListId);
+                renderSelectedListPanel(targetListId);
+                closeRrfModal();
             } catch (err) {
+                if (pianoLoader) pianoLoader.style.display = "none";
+                if (rrfModalResults) {
+                    rrfModalResults.innerHTML = `<p class="rrf-modal-status">Eroare la salvare: ${err.message}</p>`;
+                }
                 if (formStatus) formStatus.textContent = err.message;
             }
         });
     }
 
     const searchInput = document.getElementById('searchInput');
-    if (rrfSearchBtn && searchInput && chordsContainer) {
-        rrfSearchBtn.addEventListener("click", async () => {
-            const q = searchInput.value.trim();
-            if (!q) {
-                await loadCatalogSongs();
+    const rrfModal = document.getElementById("rrfModal");
+    const rrfModalTitle = document.getElementById("rrfModalTitle");
+    const rrfModalClose = document.getElementById("rrfModalClose");
+    const pianoLoader = document.getElementById("pianoLoader");
+    const rrfModalStatus = document.getElementById("rrfModalStatus");
+    const rrfModalResults = document.getElementById("rrfModalResults");
+
+    function closeRrfModal() {
+        if (rrfModal) rrfModal.style.display = "none";
+    }
+
+    function openRrfModalLoading(statusText = "Se caută aproximativ (RRF în Azure Cosmos DB)...", titleText = "Căutare aproximativă (RRF)") {
+        if (!rrfModal) return;
+        if (rrfModalTitle) rrfModalTitle.textContent = titleText;
+        if (rrfModalStatus) rrfModalStatus.textContent = statusText;
+        if (pianoLoader) pianoLoader.style.display = "flex";
+        if (rrfModalResults) rrfModalResults.innerHTML = "";
+        rrfModal.style.display = "flex";
+    }
+
+    if (rrfModalClose) {
+        rrfModalClose.addEventListener("click", closeRrfModal);
+    }
+    if (rrfModal) {
+        rrfModal.addEventListener("click", (e) => {
+            if (e.target === rrfModal) closeRrfModal();
+        });
+    }
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && rrfModal && rrfModal.style.display !== "none") {
+            closeRrfModal();
+        }
+    });
+
+    function jumpToSongFromModal(song) {
+        closeRrfModal();
+        if (searchInput) searchInput.value = "";
+        showHomeSongs();
+        const titleLower = String(song.title || "").trim().toLowerCase();
+        const h2List = document.querySelectorAll("#chords h2");
+        let matched = null;
+        for (const h2 of h2List) {
+            if (h2.textContent.trim().toLowerCase() === titleLower) {
+                matched = h2;
+                break;
+            }
+        }
+        if (matched) {
+            const sec = matched.closest("section");
+            if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+            const ytUrl = matched.getAttribute("data-youtube") || song.youtubeUrl;
+            if (ytUrl) {
+                playYouTubeVideo(matched, ytUrl);
+            }
+            return;
+        }
+        if (chordsContainer) {
+            renderSongsFromDb([song], chordsContainer);
+            bindSongEvents(chordsContainer);
+            const firstH2 = chordsContainer.querySelector("h2");
+            if (firstH2) {
+                const ytUrl = firstH2.getAttribute("data-youtube") || song.youtubeUrl;
+                if (ytUrl) playYouTubeVideo(firstH2, ytUrl);
+            }
+            chordsContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }
+
+    async function runRrfSearch(q) {
+        const cleaned = String(q || "").trim();
+        if (!cleaned) {
+            closeRrfModal();
+            return;
+        }
+        openRrfModalLoading("Se caută aproximativ (RRF în Azure Cosmos DB)...", `Căutare RRF: „${cleaned}”`);
+        try {
+            const res = await fetch(`${API_ORIGIN}/api/search?q=${encodeURIComponent(cleaned)}&limit=10`);
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || "Căutarea RRF a eșuat.");
+            }
+            const songResults = (data.results || []).filter((r) => r.tip === "cantec");
+            if (pianoLoader) pianoLoader.style.display = "none";
+            if (!rrfModalResults) return;
+            rrfModalResults.innerHTML = "";
+
+            if (songResults.length === 0) {
+                const empty = document.createElement("p");
+                empty.className = "rrf-modal-status";
+                empty.textContent = "Nu s-au găsit cântări potrivite.";
+                rrfModalResults.appendChild(empty);
                 return;
             }
-            try {
-                const res = await fetch(`${API_ORIGIN}/api/search?q=${encodeURIComponent(q)}&limit=10`);
-                if (!res.ok) return;
-                const data = await res.json();
-                const songResults = (data.results || []).filter((r) => r.tip === "cantec");
-                renderSongsFromDb(songResults, chordsContainer, { isMySongs: false });
-                bindSongEvents(chordsContainer);
-            } catch (err) {
-                console.error("RRF search failed:", err);
+
+            for (const song of songResults) {
+                const itemBtn = document.createElement("button");
+                itemBtn.type = "button";
+                itemBtn.className = "rrf-result-item";
+
+                const keySpan = document.createElement("span");
+                keySpan.className = "rrf-result-key";
+                keySpan.textContent = song.key || "-";
+                itemBtn.appendChild(keySpan);
+
+                const titleSpan = document.createElement("span");
+                titleSpan.className = "rrf-result-title";
+                titleSpan.textContent = song.title || "Fără titlu";
+                itemBtn.appendChild(titleSpan);
+
+                itemBtn.addEventListener("click", () => jumpToSongFromModal(song));
+                rrfModalResults.appendChild(itemBtn);
+            }
+        } catch (err) {
+            console.error("RRF search failed:", err);
+            if (pianoLoader) pianoLoader.style.display = "none";
+            if (rrfModalResults) {
+                rrfModalResults.innerHTML = `<p class="rrf-modal-status">Eroare la căutarea RRF: ${err.message}</p>`;
+            }
+        }
+    }
+
+    function updateSearchModeUi() {
+        if (searchModeToggleBtn) {
+            searchModeToggleBtn.textContent = searchMode === "exact"
+                ? "Activează căutarea aproximativă"
+                : "Activează căutarea exactă";
+        }
+        if (searchInput) {
+            searchInput.placeholder = searchMode === "exact"
+                ? "Cauta exact cantarea dupa titlu..."
+                : "Cauta aproximativ (RRF Cosmos DB: tema, versuri, tonalitate) + Enter...";
+        }
+    }
+
+    if (searchModeToggleBtn) {
+        searchModeToggleBtn.addEventListener("click", () => {
+            searchMode = searchMode === "exact" ? "approx" : "exact";
+            updateSearchModeUi();
+            if (searchMode === "exact") {
+                restoreHomeSongs();
+            } else if (searchInput && searchInput.value.trim()) {
+                runRrfSearch(searchInput.value.trim());
             }
         });
+        updateSearchModeUi();
     }
 
     bindSongEvents(document);
-    loadCatalogSongs();
+    loadHomeSongs();
     initGoogleAuth();
 
-    /// Muta piesa sus, ruleaza in fundal piesa si goleste bara de cautare la enter
+    /// Cautare exacta (default, local) vs. aproximativa (RRF Cosmos DB)
+    let rrfDebounceTimer = null;
     if (searchInput) {
-        searchInput.addEventListener('input', searchTheSong);
-        searchInput.addEventListener('keydown', playTheSong);
+        searchInput.addEventListener('input', () => {
+            if (searchMode === "exact") {
+                searchTheSong();
+                return;
+            }
+            clearTimeout(rrfDebounceTimer);
+            const q = searchInput.value.trim();
+            if (!q) {
+                restoreHomeSongs();
+                return;
+            }
+            if (q.length >= 3) {
+                rrfDebounceTimer = setTimeout(() => {
+                    runRrfSearch(q);
+                }, 700);
+            }
+        });
+        searchInput.addEventListener('keydown', (event) => {
+            if (searchMode === "approx") {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    clearTimeout(rrfDebounceTimer);
+                    runRrfSearch(searchInput.value);
+                }
+                return;
+            }
+            playTheSong(event);
+        });
     }
 });

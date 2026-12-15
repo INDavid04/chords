@@ -108,6 +108,7 @@ export function buildSongOntologyDocs(song, provenance) {
     sections,
     lyrics: song.lyrics || "",
     text: fullText,
+    createdAt: song.createdAt || new Date().toISOString(),
     provenance,
   });
 
@@ -153,13 +154,42 @@ export function buildSongOntologyDocs(song, provenance) {
 
 export async function upsertPublicSongToCosmos(songInput, authorEmail = "user") {
   const ytId = extractYouTubeId(songInput.youtubeUrl);
-  const cosmosId =
-    songInput.cosmosId ||
-    sanitizeCosmosId(
-      ytId
-        ? `cantec:${ytId}:${songInput.id || Date.now()}`
-        : `cantec:${slugify(songInput.title) || "piesa"}-${songInput.id || Date.now()}`
+  const { nodesContainer, edgesContainer } = await ensureCosmosSchema();
+
+  let cosmosId = songInput.cosmosId || null;
+
+  // Deduplicate by YouTube ID so editing/re-adding with the same YouTube link overwrites the existing song
+  if (!cosmosId && ytId) {
+    const canonicalId = sanitizeCosmosId(`cantec:${ytId}`);
+    const prefix = `${canonicalId}:`;
+    const { resources: existingSongs } = await nodesContainer.items
+      .query({
+        query:
+          "SELECT c.id FROM c WHERE c.tip = 'cantec' AND (c.id = @canonicalId OR STARTSWITH(c.id, @prefix) OR CONTAINS(c.youtubeUrl, @ytId))",
+        parameters: [
+          { name: "@canonicalId", value: canonicalId },
+          { name: "@prefix", value: prefix },
+          { name: "@ytId", value: ytId },
+        ],
+      })
+      .fetchAll();
+
+    if (existingSongs.length > 0) {
+      cosmosId = existingSongs[0].id;
+      // Clean up old sections & edges for any matching duplicates before re-upserting
+      for (const dup of existingSongs) {
+        await deletePublicSongFromCosmos(dup.id);
+      }
+    } else {
+      cosmosId = canonicalId;
+    }
+  }
+
+  if (!cosmosId) {
+    cosmosId = sanitizeCosmosId(
+      `cantec:${slugify(songInput.title) || "piesa"}-${songInput.id || Date.now()}`
     );
+  }
 
   const provenance = {
     stare: "public-user",
@@ -186,7 +216,6 @@ export async function upsertPublicSongToCosmos(songInput, authorEmail = "user") 
     node.v = vectorsById.get(node.id);
   }
 
-  const { nodesContainer, edgesContainer } = await ensureCosmosSchema();
   await Promise.all(nodes.map((doc) => nodesContainer.items.upsert(doc)));
   await Promise.all(edges.map((edge) => edgesContainer.items.upsert(edge)));
 
@@ -248,6 +277,7 @@ export async function hybridSearchRRF(queryText, limit = 10) {
         SELECT TOP ${safeLimit}
           c.id, c.tip, c.title, c.artist, c.key, c.youtubeUrl, c.sections, c.lyrics, c.label, c.text
         FROM c
+        WHERE c.tip = 'cantec'
         ORDER BY RANK RRF(
           VectorDistance(c.v, @vec),
           FullTextScore(c.text, ${scoreArgs})
@@ -264,6 +294,7 @@ export async function hybridSearchRRF(queryText, limit = 10) {
         SELECT TOP ${safeLimit}
           c.id, c.tip, c.title, c.artist, c.key, c.youtubeUrl, c.sections, c.lyrics, c.label, c.text
         FROM c
+        WHERE c.tip = 'cantec'
         ORDER BY VectorDistance(c.v, @vec)
       `,
       parameters: [{ name: "@vec", value: queryVector }],

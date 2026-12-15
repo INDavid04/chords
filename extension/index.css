@@ -24,4 +24,18 @@ html, body { margin: 0; padding: 0; font-size: 16px; background-color: var(--bac
     to { opacity: 1; }
 }
 
+.piano-keys--sm { display: flex; gap: 2px; position: relative; margin: 0 0 0.45rem auto; padding: 2px; border: 1px solid var(--primary); border-radius: 0.25rem; width: 6.5rem; height: 1.75rem; background: #0d0a08; }
+    .piano-keys--sm .piano-key.white { flex: 1; border-radius: 0 0 2px 2px; height: 100%; background: var(--text); animation: pianoWhitePress 1.44s ease-in-out infinite; animation-delay: calc(var(--i) * 120ms); }
+    .piano-keys--sm .piano-key.black { position: absolute; top: 2px; border: 1px solid var(--primary); border-radius: 0 0 2px 2px; width: 7.5%; height: 58%; background: var(--background); z-index: 2; animation: pianoBlackPress 1.44s ease-in-out infinite; animation-delay: calc(var(--i) * 120ms); }
+
+@keyframes pianoWhitePress {
+    0%, 20%, 100% { transform: translateY(0); background: var(--text); }
+    10% { transform: translateY(2px); background: var(--cta); }
+}
+
+@keyframes pianoBlackPress {
+    0%, 20%, 100% { transform: translateY(0); background: var(--background); }
+    10% { transform: translateY(2px); background: var(--secondary); }
+}
+
 .hidden { display: none; }
