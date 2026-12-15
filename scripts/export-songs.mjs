@@ -4,7 +4,7 @@ import { CosmosClient } from "@azure/cosmos";
 
 const endpoint = (process.env.COSMOS_ENDPOINT || "").trim();
 const key = (process.env.COSMOS_KEY || "").trim();
-const databaseId = (process.env.COSMOS_DATABASE || "chords-db").trim();
+const databaseId = (process.env.COSMOS_DATABASE || "chords_db").trim();
 const containerId = (process.env.COSMOS_NODES_CONTAINER || "nodes").trim();
 
 if (!endpoint || !key) {
